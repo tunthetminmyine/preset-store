@@ -1,0 +1,229 @@
+{
+  "nav": {
+    "shop": "Shop",
+    "lightroom": "Lightroom",
+    "resolve": "DaVinci Resolve",
+    "howToBuy": "How to buy",
+    "faq": "FAQ",
+    "cart": "Cart",
+    "menu": "Menu",
+    "close": "Close"
+  },
+  "common": {
+    "sampleBadge": "Sample",
+    "previewBanner": "Preview — sample products only. Nothing can be bought yet.",
+    "backToShop": "Back to shop",
+    "draftNotice": "Draft text — the partners will review this before launch."
+  },
+  "home": {
+    "eyebrow": "Lightroom presets · DaVinci Resolve LUTs",
+    "title": "Colour that feels like cinema.",
+    "subtitle": "Presets, LUTs and PowerGrades made by working photographers and colourists — priced in Kyats, delivered to your email.",
+    "ctaShop": "Browse the collection",
+    "ctaHow": "How buying works",
+    "featured": "Featured packs",
+    "viewAll": "View all",
+    "collections": "Two crafts, one store",
+    "lightroomTitle": "Lightroom Presets",
+    "lightroomBody": "For photographers. Desktop (.xmp) and mobile (.dng) versions included.",
+    "resolveTitle": "DaVinci Resolve",
+    "resolveBody": "For filmmakers. LUTs (.cube), PowerGrades and film emulation.",
+    "explore": "Explore",
+    "stepsTitle": "Buying is simple",
+    "steps": [
+      { "title": "Choose", "body": "Add the packs you want to your cart." },
+      { "title": "Pay with KBZPay", "body": "Transfer the total and upload a screenshot of your payment." },
+      { "title": "We check", "body": "We confirm the payment in our KBZPay account, usually within a few hours." },
+      { "title": "Download", "body": "Your download link arrives by email. Links work for 7 days." }
+    ],
+    "trust": [
+      "Prices in MMK — no foreign card needed",
+      "English and Burmese support",
+      "Install guides included"
+    ]
+  },
+  "collection": {
+    "all": "All products",
+    "lightroom": "Lightroom Presets",
+    "resolve": "DaVinci Resolve",
+    "allIntro": "Every pack in the store.",
+    "lightroomIntro": "Presets for Lightroom Classic and Lightroom desktop & mobile.",
+    "resolveIntro": "LUTs and PowerGrades for DaVinci Resolve — LUTs also work in other editors.",
+    "filterAll": "All",
+    "count": "{n} products",
+    "empty": "No products here yet."
+  },
+  "product": {
+    "addToCart": "Add to cart",
+    "inCart": "In your cart",
+    "goToCart": "Go to cart",
+    "includes": "What's included",
+    "compatibility": "Works with",
+    "formats": "File formats",
+    "before": "Before",
+    "after": "After",
+    "dragHint": "Drag to compare",
+    "sliderLabel": "Before and after comparison",
+    "sampleImage": "Sample image — real previews coming soon",
+    "bundle": "Bundle",
+    "sale": "Sale",
+    "save": "Save {amount}",
+    "delivery": "Instant email delivery after payment is confirmed",
+    "related": "You may also like",
+    "notFound": "We couldn't find that product."
+  },
+  "cart": {
+    "title": "Your cart",
+    "empty": "Your cart is empty.",
+    "browse": "Browse products",
+    "remove": "Remove",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "total": "Total",
+    "checkout": "Continue to payment",
+    "digitalNote": "Digital products — each pack is bought once and downloaded by email."
+  },
+  "checkout": {
+    "title": "Checkout",
+    "summary": "Order summary",
+    "payTitle": "1. Pay with KBZPay",
+    "payBody": "Open KBZPay and transfer the exact total below to this account. Then take a screenshot of the successful payment.",
+    "accountName": "Account name",
+    "phone": "KBZPay number",
+    "amount": "Amount to pay",
+    "copy": "Copy",
+    "copied": "Copied",
+    "qr": "KBZPay QR code",
+    "qrPlaceholder": "QR code will appear here",
+    "detailsTitle": "2. Your details",
+    "name": "Full name",
+    "email": "Email address",
+    "emailHint": "Your download link is sent here. Please check it carefully.",
+    "emailConfirm": "Confirm email",
+    "txnRef": "KBZPay transaction ID",
+    "txnRefHint": "Shown on the payment success screen.",
+    "slip": "Payment screenshot",
+    "slipHint": "JPG, PNG or WebP, up to 5 MB.",
+    "slipChoose": "Choose image",
+    "slipChange": "Change image",
+    "agree": "I agree to the {terms} and {refund}.",
+    "terms": "Terms",
+    "refund": "Refund policy",
+    "submit": "Submit order",
+    "submitting": "Submitting…",
+    "previewNote": "Preview mode: no order is really sent and no file is uploaded.",
+    "emptyCart": "Your cart is empty — add a product first.",
+    "errors": {
+      "name": "Please enter your name.",
+      "email": "Please enter a valid email address.",
+      "emailMatch": "The two email addresses don't match.",
+      "txnRef": "Please enter the transaction ID (letters and numbers, 6–40 characters).",
+      "slipMissing": "Please upload your payment screenshot.",
+      "slipType": "Only JPG, PNG or WebP images are accepted.",
+      "slipSize": "The image is larger than 5 MB.",
+      "agree": "Please accept the terms to continue."
+    }
+  },
+  "order": {
+    "title": "Order {no}",
+    "thanks": "Thank you! We've received your order.",
+    "statusTitle": "Order status",
+    "steps": [
+      { "title": "Order received", "body": "Your payment screenshot was uploaded." },
+      { "title": "Checking payment", "body": "We're confirming the transfer in our KBZPay account." },
+      { "title": "Payment approved", "body": "Your download links are being prepared." },
+      { "title": "Email sent", "body": "Check your inbox (and spam folder) for the download email." }
+    ],
+    "rejected": "We couldn't confirm this payment. Please check your email for details and how to resubmit.",
+    "keepPage": "Bookmark this page to check your order status later. We'll also email you.",
+    "email": "Confirmation email",
+    "total": "Total paid",
+    "items": "Items",
+    "demo": "Preview: show other statuses",
+    "demoStates": { "pending": "Checking", "approved": "Approved", "emailed": "Emailed", "rejected": "Rejected" },
+    "notFound": "We couldn't find that order on this device.",
+    "help": "Questions? Email {email} with your order number."
+  },
+  "footer": {
+    "tagline": "Lightroom presets and DaVinci Resolve colour assets for Myanmar creators.",
+    "shop": "Shop",
+    "help": "Help",
+    "legal": "Legal",
+    "about": "About",
+    "contact": "Contact",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "refund": "Refunds",
+    "rights": "All rights reserved."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The page you're looking for doesn't exist or has moved."
+  },
+  "pages": {
+    "about": {
+      "title": "About us",
+      "body": [
+        "We are two Myanmar creators — a photographer and a colourist — who sell the looks we use in our own work.",
+        "Lightroom presets are made by our photography partner. DaVinci Resolve LUTs and PowerGrades are made by our colour-grading partner.",
+        "Every pack is tested on real footage and photos from Myanmar: city streets, pagodas, monsoon light and local skin tones."
+      ]
+    },
+    "howToBuy": {
+      "title": "How to buy",
+      "body": [
+        "1. Add products to your cart and press “Continue to payment”.",
+        "2. In KBZPay, transfer the exact total shown to our account. Take a screenshot of the success screen.",
+        "3. Fill in your name and email, enter the KBZPay transaction ID and upload the screenshot.",
+        "4. We check the payment in our KBZPay account. This is done by a person, usually within a few hours (longer at night).",
+        "5. When it's approved, you receive an email from hello@taggerth.com with your download link. The link works for 7 days.",
+        "If you don't see the email, check your spam or promotions folder, or contact us with your order number."
+      ]
+    },
+    "faq": {
+      "title": "Frequently asked questions",
+      "items": [
+        { "q": "Do presets work on my phone?", "a": "Yes. Lightroom packs include .dng files for the free Lightroom mobile app. An install guide is included." },
+        { "q": "Do I need DaVinci Resolve Studio?", "a": "LUTs work in the free version. Some PowerGrade nodes need Studio — this is noted on the product page." },
+        { "q": "How long does approval take?", "a": "Payments are checked by hand, usually within a few hours during the day." },
+        { "q": "My download link expired.", "a": "Email us with your order number and we'll send a new link." },
+        { "q": "Can I pay with something other than KBZPay?", "a": "Not yet. KBZPay is the only payment method for now." },
+        { "q": "Can I get a refund?", "a": "Because files are digital, we can't take them back. If a file is broken or you were charged twice, contact us and we'll fix it. See the refund policy." }
+      ]
+    },
+    "terms": {
+      "title": "Terms of sale",
+      "body": [
+        "Products are digital files licensed for use in your own personal and client projects.",
+        "You may not resell, share, or redistribute the files, alone or as part of another preset or LUT pack.",
+        "Prices are in Myanmar Kyat (MMK). An order is confirmed only after we verify the payment.",
+        "Download links are personal and expire after a limited time and number of downloads."
+      ]
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "body": [
+        "We collect your name, email, KBZPay transaction ID and payment screenshot only to process your order.",
+        "Payment screenshots are stored privately and deleted automatically after a limited period.",
+        "We never sell your data. We email you only about your orders, unless you ask for news.",
+        "To request deletion of your data, email hello@taggerth.com."
+      ]
+    },
+    "refund": {
+      "title": "Refund policy",
+      "body": [
+        "Because products are digital and delivered instantly, sales are generally final.",
+        "If a file is damaged, missing, or doesn't work as described, contact us within 14 days and we'll fix it or refund you.",
+        "If you paid twice or paid the wrong amount, contact us with both transaction IDs."
+      ]
+    },
+    "contact": {
+      "title": "Contact",
+      "body": [
+        "Email: hello@taggerth.com",
+        "Please include your order number (for example PS-000128) so we can help faster.",
+        "We reply in English or Burmese."
+      ]
+    }
+  }
+}

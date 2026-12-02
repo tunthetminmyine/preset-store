@@ -4,7 +4,7 @@ Premium store for Lightroom presets and DaVinci Resolve colour-grading assets, f
 serving Myanmar (MMK pricing, English + Burmese). Manual KBZPay payments approved via Telegram; automatic
 email delivery of expiring download links.
 
-> **Status:** Phase 1 (planning). No application code yet. See `PROJECT_STATUS.md`.
+> **Status:** Phase 2 (storefront with sample data, no backend yet). See `PROJECT_STATUS.md`.
 
 ## Technology stack
 

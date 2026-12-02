@@ -1,0 +1,107 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #0d0c0b;
+  --color-ink-2: #161413;
+  --color-ink-3: #211e1c;
+  --color-line: #2e2a27;
+  --color-paper: #f3ede4;
+  --color-mute: #a79e93;
+  --color-dim: #6f675e;
+  --color-amber: #e8a756;
+  --color-teal: #3fb5b0;
+  --color-danger: #e2735f;
+  --color-ok: #7cc49a;
+
+  --font-sans: 'Inter Variable', 'Noto Sans Myanmar', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Instrument Serif', 'Noto Sans Myanmar', Georgia, serif;
+  --font-my: 'Noto Sans Myanmar', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    font-family: var(--font-sans);
+    min-height: 100dvh;
+  }
+  ::selection {
+    background: var(--color-amber);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-amber);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  /* Use together with .btn, e.g. class="btn btn-primary" */
+  .btn-primary {
+    @apply bg-paper text-ink hover:bg-amber;
+  }
+  .btn-ghost {
+    @apply border border-line text-paper hover:border-paper;
+  }
+  .field {
+    @apply w-full rounded-xl border border-line bg-ink-2 px-4 py-3 text-paper placeholder:text-dim outline-none transition-colors focus:border-amber;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-paper;
+  }
+  .eyebrow {
+    @apply text-xs font-medium uppercase tracking-[0.2em] text-mute;
+  }
+}
+
+/* Burmese script has tall stacked marks: it needs more line spacing than Latin text.
+   These rules are outside any @layer on purpose so they override Tailwind's leading/text-size utilities. */
+html:lang(my) body {
+  font-family: var(--font-my);
+}
+html:lang(my) :where(p, li, span, a, dd, dt, label, summary, button, h1, h2, h3, h4, legend, input) {
+  line-height: 1.75;
+}
+html:lang(my) .font-display {
+  /* Latin letters keep the serif; Burmese letters fall back to Noto Sans Myanmar. */
+  font-family: var(--font-display);
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+
+/* Letter-spacing splits Burmese syllables apart; turn it off for small caps-style labels. */
+html:lang(my) .eyebrow {
+  letter-spacing: 0;
+}
+
+/* Subtle film grain over the whole page. */
+.grain::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* The "before" side of comparisons: a flat, log-like look made from the same image. */
+.ungraded {
+  filter: saturate(0.3) contrast(0.72) brightness(1.12) sepia(0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
