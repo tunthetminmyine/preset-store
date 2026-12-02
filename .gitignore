@@ -1,0 +1,43 @@
+# Dependencies & builds
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+
+# Cloudflare / Wrangler local state
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+service-account*.json
+
+# Data that must never be committed
+backups/
+*.sql.gz
+exports/
+slips/
+private-products/
+*.zip
+*.cube
+*.drx
+*.xmp
+*.dng
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+npm-debug.log*
