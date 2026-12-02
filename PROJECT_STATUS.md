@@ -16,9 +16,10 @@ _Last updated: 2026-12-02 (Phase 1 session 1)_
 
 ## Pending in Phase 1
 
-- [ ] Owner installs Node.js (LTS) and Git for Windows, confirms versions
-- [ ] Owner creates the project folder and connects it to Claude desktop app
-- [ ] Copy these files into the folder, `git init`, first commit
+- [x] Owner installed Node.js and Git on Windows (2026-12-02)
+- [x] Private GitHub repo created: https://github.com/tunthetminmyine/preset-store — Phase 1 files pushed to `main`
+- [ ] Owner clones the repo to `C:\Users\<name>\Projects\preset-store` (local copy for viewing the site)
+- [ ] Package installs (npm) enabled for Claude's cloud workspace, so Phase 2 can be built and tested in the cloud
 - [ ] Owner reviews & approves architecture changes (Workers instead of Pages, Access for admin login, Apps Script pull model)
 
 ## Verified facts (2026-12-02 — re-check before launch)
