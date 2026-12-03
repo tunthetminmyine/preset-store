@@ -1,5 +1,5 @@
 // Creating orders and reading their public status.
-// createOrder is wired to POST /api/orders in Phase 4, once slip upload + Turnstile exist.
+// createOrder is called by POST /api/orders (src/worker/routes/orders.ts) after Turnstile, rate limit and slip checks.
 import type { FulfillmentStatus, Lang, PaymentStatus } from '../../shared/types';
 import { ApiError } from '../lib/http';
 import { formatOrderNo, newId } from '../lib/ids';
@@ -13,6 +13,8 @@ export interface NewOrderInput {
   lang: Lang;
   txnRef: string;
   slipKey: string | null;
+  slipBytes?: number;
+  slipType?: 'image/jpeg' | 'image/png' | 'image/webp' | null;
   isSample?: boolean;
   now?: Date; // for tests
 }
@@ -28,6 +30,11 @@ function isUniqueViolation(err: unknown, column: string): boolean {
   return /UNIQUE constraint failed/i.test(msg) && msg.includes(column);
 }
 
+/** True if a KBZPay transaction ID has already been used (case-insensitive). */
+export async function isTxnRefUsed(db: D1Database, txnRef: string): Promise<boolean> {
+  return !!(await db.prepare(`SELECT 1 FROM payments WHERE txn_ref = ? COLLATE NOCASE`).bind(txnRef.trim()).first());
+}
+
 export async function createOrder(db: D1Database, input: NewOrderInput): Promise<CreatedOrder> {
   const now = (input.now ?? new Date()).toISOString();
   const txnRef = input.txnRef.trim();
@@ -36,8 +43,7 @@ export async function createOrder(db: D1Database, input: NewOrderInput): Promise
   const quote = await quoteCart(db, input.productIds);
 
   // 2. One KBZPay transaction can pay for one order only (also enforced by a UNIQUE index).
-  const used = await db.prepare(`SELECT 1 FROM payments WHERE txn_ref = ? COLLATE NOCASE`).bind(txnRef).first();
-  if (used) throw new ApiError(409, 'TXN_REF_USED', 'This transaction ID has already been used for another order.');
+  if (await isTxnRefUsed(db, txnRef)) throw new ApiError(409, 'TXN_REF_USED', 'This transaction ID has already been used for another order.');
 
   // 3. Revenue rule in force now is copied onto each item.
   const rule = await currentRule(db, now);
@@ -72,8 +78,8 @@ export async function createOrder(db: D1Database, input: NewOrderInput): Promise
         .bind(newId('itm'), orderId, l.productId, l.nameEn, l.ownerPartnerId, l.listPriceMmk, l.unitPriceMmk, shares[i]!, l.unitPriceMmk - shares[i]!, rule.id),
     ),
     db
-      .prepare(`INSERT INTO payments (id, order_id, txn_ref, amount_mmk, slip_key, created_at) VALUES (?, ?, ?, ?, ?, ?)`)
-      .bind(newId('pay'), orderId, txnRef, total, input.slipKey, now),
+      .prepare(`INSERT INTO payments (id, order_id, txn_ref, amount_mmk, slip_key, slip_bytes, slip_type, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(newId('pay'), orderId, txnRef, total, input.slipKey, input.slipBytes ?? 0, input.slipType ?? null, now),
     db
       .prepare(`INSERT INTO email_outbox (id, kind, order_id, to_email, lang, payload_json) VALUES (?, 'order_received', ?, ?, ?, ?)`)
       .bind(newId('eml'), orderId, input.customerEmail, input.lang, JSON.stringify({ publicNo })),

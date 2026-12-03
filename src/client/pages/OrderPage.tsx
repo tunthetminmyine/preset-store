@@ -1,23 +1,70 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatMmk } from '../../shared/pricing';
 import { storeConfig } from '../config';
+import { api, ApiRequestError } from '../lib/api';
+import type { PublicOrder } from '../lib/api';
 import { useI18n } from '../lib/i18n';
-import { getPreviewOrder } from '../lib/previewOrders';
+import { useProducts } from '../lib/products';
 import { NotFoundPage } from './NotFoundPage';
 
-type DemoState = 'pending' | 'approved' | 'emailed' | 'rejected';
-const stepIndex: Record<DemoState, number> = { pending: 1, approved: 2, emailed: 3, rejected: 1 };
+/** Which of the 4 steps we're on: 0 received, 1 checking, 2 approved, 3 emailed. */
+function currentStep(o: PublicOrder): number {
+  if (o.paymentStatus !== 'approved') return 1;
+  return o.fulfillmentStatus === 'email_sent' ? 3 : 2;
+}
 
 export function OrderPage({ id }: { id: string }) {
   const { t, tr, l } = useI18n();
-  const order = getPreviewOrder(id);
-  const [state, setState] = useState<DemoState>('pending');
+  const { byId } = useProducts();
+  const [order, setOrder] = useState<PublicOrder | null>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
 
-  if (!order) return <NotFoundPage message={t('order.notFound')} />;
+  // Load now, then check again every 30 s while the payment is being checked.
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = async () => {
+      try {
+        const { order: o } = await api.order(id);
+        if (cancelled) return;
+        setOrder(o);
+        setState('ready');
+        if (o.paymentStatus === 'pending_verification' || o.fulfillmentStatus !== 'email_sent') timer = setTimeout(load, 30_000);
+      } catch (err) {
+        if (cancelled) return;
+        setState(err instanceof ApiRequestError && err.status === 404 ? 'missing' : 'error');
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [id]);
+
+  if (state === 'missing') return <NotFoundPage message={t('order.notFound')} />;
+  if (state === 'error') {
+    return (
+      <section className="mx-auto max-w-md px-5 py-28 text-center">
+        <p className="text-mute">{t('common.loadError')}</p>
+        <button type="button" className="btn btn-ghost mt-6" onClick={() => window.location.reload()}>
+          {t('common.retry')}
+        </button>
+      </section>
+    );
+  }
+  if (!order) {
+    return (
+      <div className="flex justify-center py-28" role="status">
+        <span className="h-6 w-6 animate-spin rounded-full border-2 border-line border-t-amber" aria-hidden="true" />
+        <span className="sr-only">{t('common.loading')}</span>
+      </div>
+    );
+  }
 
   const steps = tr<{ title: string; body: string }[]>('order.steps');
-  const current = stepIndex[state];
-  const rejected = state === 'rejected';
+  const current = currentStep(order);
+  const rejected = order.paymentStatus === 'rejected';
   const [helpBefore, helpAfter = ''] = t('order.help').split('{email}');
 
   return (
@@ -29,9 +76,9 @@ export function OrderPage({ id }: { id: string }) {
         <h2 className="text-lg font-medium text-paper">{t('order.statusTitle')}</h2>
         <ol className="mt-6 space-y-0">
           {steps.map((s, i) => {
-            const done = i < current || (i === current && state === 'emailed');
+            const done = i < current || (i === current && current === 3);
             const active = i === current && !done;
-            const failed = rejected && i === current;
+            const failed = rejected && i === 1;
             return (
               <li key={s.title} className="relative flex gap-4 pb-7 last:pb-0">
                 {i < steps.length - 1 && (
@@ -59,7 +106,7 @@ export function OrderPage({ id }: { id: string }) {
       <dl className="mt-6 grid gap-px overflow-hidden rounded-3xl border border-line bg-line text-sm sm:grid-cols-2">
         <div className="bg-ink p-6">
           <dt className="eyebrow">{t('order.email')}</dt>
-          <dd className="mt-2 break-all text-paper">{order.email}</dd>
+          <dd className="mt-2 break-all text-paper">{order.emailMasked}</dd>
         </div>
         <div className="bg-ink p-6">
           <dt className="eyebrow">{t('order.total')}</dt>
@@ -70,8 +117,8 @@ export function OrderPage({ id }: { id: string }) {
           <dd className="mt-2">
             <ul className="space-y-1.5">
               {order.items.map((it) => (
-                <li key={it.name.en} className="flex justify-between gap-3 text-paper/85">
-                  <span>{l(it.name)}</span>
+                <li key={it.productId} className="flex justify-between gap-3 text-paper/85">
+                  <span>{byId(it.productId) ? l(byId(it.productId)!.name) : it.name}</span>
                   <span className="tabular-nums">{formatMmk(it.priceMmk)}</span>
                 </li>
               ))}
@@ -87,24 +134,6 @@ export function OrderPage({ id }: { id: string }) {
         </a>
         {helpAfter}
       </p>
-
-      {/* Preview-only control so the partners can review every status screen. Removed in Phase 4. */}
-      <div className="mt-10 rounded-2xl border border-dashed border-amber/40 p-4">
-        <p className="text-xs text-amber">{t('order.demo')}</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {(Object.keys(stepIndex) as DemoState[]).map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => setState(s)}
-              aria-pressed={state === s}
-              className={`rounded-full px-3 py-1 text-xs ${state === s ? 'bg-amber text-ink' : 'border border-line text-mute hover:text-paper'}`}
-            >
-              {t(`order.demoStates.${s}`)}
-            </button>
-          ))}
-        </div>
-      </div>
     </section>
   );
 }

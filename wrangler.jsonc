@@ -21,8 +21,20 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Private file storage. Bucket names are created on Cloudflare in Phase 8; locally they are simulated.
+  "r2_buckets": [
+    // Payment screenshots — private, deleted automatically after the retention period (lifecycle rule, Phase 8).
+    { "binding": "SLIPS", "bucket_name": "preset-slips" },
+    // The paid files customers download — private, streamed through the Worker only.
+    { "binding": "PRODUCTS", "bucket_name": "preset-products" },
+    // Public previews and the KBZPay QR image.
+    { "binding": "MEDIA", "bucket_name": "preset-media" }
+  ],
   "vars": {
-    "APP_ENV": "development"
+    "APP_ENV": "development",
+    // Cloudflare Turnstile TEST site key (always passes). The real key is set for production in Phase 8.
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+    "PUBLIC_HOSTNAME": "preset.taggerth.com"
   },
   "observability": { "enabled": true }
 }

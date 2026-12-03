@@ -125,4 +125,7 @@ Payment status and fulfillment status are separate columns, per the brief.
 | 2026-12-02 | AD-1…AD-12 | Initial architecture (see CLAUDE.md §4) | Approved 2026-12-03 |
 | 2026-12-03 | AD-13 | Public order status uses the random order ID in the URL; email shown masked; no txn ref or internal IDs returned | Implemented (Phase 3) |
 | 2026-12-03 | AD-14 | Revenue split: owner gets `owner_share_pct` %, other partner the rest (floor), remainder to owner; rule copied onto each order item at purchase | Implemented (Phase 3) |
-| 2026-12-03 | AD-15 | `POST /api/orders` is wired in Phase 4 (needs slip upload + Turnstile); the order service is built and tested now | Phase 3 |
+| 2026-12-03 | AD-15 | `POST /api/orders` is wired in Phase 4 (needs slip upload + Turnstile); the order service is built and tested now | Done (Phase 4) |
+| 2026-12-03 | AD-16 | Order submit checks, in order: request size → rate limit (5 / 15 min per salted IP hash, D1 fixed window) → Turnstile (+hostname in production) → fields → slip magic bytes (JPG/PNG/WebP ≤ 5 MB) → storage cap (slips + product files < 8 GB) → txn ref → R2 put → DB batch; slip deleted again if the DB step fails | Implemented (Phase 4) |
+| 2026-12-03 | AD-17 | KBZPay name/phone/QR live in the `settings` table + MEDIA bucket (`npm run kbzpay`), shown via `GET /api/settings/public` and `GET /api/kbzpay-qr`; admin UI in Phase 7 | Implemented (Phase 4) |
+| 2026-12-03 | AD-18 | Raw IP addresses are never stored; only salted SHA-256 (secret `IP_HASH_SALT`) | Implemented (Phase 4) |

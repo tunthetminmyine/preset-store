@@ -4,7 +4,7 @@ Premium store for Lightroom presets and DaVinci Resolve colour-grading assets, f
 serving Myanmar (MMK pricing, English + Burmese). Manual KBZPay payments approved via Telegram; automatic
 email delivery of expiring download links.
 
-> **Status:** Phase 3 (storefront + Worker API + local D1 database with sample data). See `PROJECT_STATUS.md`.
+> **Status:** Phase 4 (real checkout: slip upload to R2, Turnstile, rate limits — all local). See `PROJECT_STATUS.md`.
 
 ## Technology stack
 
@@ -62,6 +62,11 @@ npm run dev          # site + API at http://localhost:5173  (add "-- --host" to 
 npm test             # run all tests (uses its own temporary database)
 npm run build        # type-check + production build
 ```
+
+Windows PowerShell: type `npm.cmd` instead of `npm`. Stop `npm run dev` (Ctrl+C) before `db:reset`.
+
+Set KBZPay details shown at checkout (local):
+`npm run kbzpay -- --name "Account Name" --phone "09 123 456 789" --qr C:\path\to\qr.png`
 
 Useful extras: `npm run db:migrate` (apply new migrations to the local DB), `npm run cf-types`
 (regenerate `worker-configuration.d.ts` after changing `wrangler.jsonc`).

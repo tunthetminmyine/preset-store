@@ -17,7 +17,7 @@ afterAll(async () => {
 
 const ctx = { waitUntil() {}, passThroughOnException() {}, props: {} } as unknown as ExecutionContext;
 async function call(path: string, init?: RequestInit) {
-  const res = await worker.fetch(new Request(`http://localhost${path}`, init) as Parameters<typeof worker.fetch>[0], t.env, ctx);
+  const res = await worker.fetch!(new Request(`http://localhost${path}`, init) as Parameters<NonNullable<typeof worker.fetch>>[0], t.env, ctx);
   return { status: res.status, headers: res.headers, body: (await res.json()) as { ok: boolean; data?: any; error?: { code: string } } };
 }
 const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });

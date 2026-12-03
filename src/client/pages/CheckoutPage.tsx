@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { formatMmk, unitPrice } from '../../shared/pricing';
+import { formatMmk } from '../../shared/pricing';
 import { SLIP_TYPES, validateCheckout } from '../../shared/validation';
 import type { CheckoutField } from '../../shared/validation';
-import { storeConfig } from '../config';
+import { CatalogueGate } from '../components/CatalogueGate';
+import { Turnstile } from '../components/Turnstile';
+import type { TurnstileHandle } from '../components/Turnstile';
+import { api, ApiRequestError } from '../lib/api';
+import type { PublicSettings, QuoteResponse } from '../lib/api';
 import { useCart } from '../lib/cart';
 import { useI18n } from '../lib/i18n';
-import { api, ApiRequestError } from '../lib/api';
-import type { QuoteResponse } from '../lib/api';
-import { savePreviewOrder } from '../lib/previewOrders';
 import { useProducts } from '../lib/products';
-import { CatalogueGate } from '../components/CatalogueGate';
 import { Link, useRouter } from '../lib/router';
 
 function CopyButton({ value }: { value: string }) {
@@ -41,13 +41,18 @@ function FieldError({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
+/** Server error codes we explain to the customer; anything else gets a generic message. */
+const KNOWN_ERRORS = ['TXN_REF_USED', 'TURNSTILE_FAILED', 'RATE_LIMITED', 'SLIP_INVALID', 'SLIP_TOO_LARGE', 'PRODUCT_UNAVAILABLE', 'STORAGE_FULL', 'NETWORK'];
+
 export function CheckoutPage() {
-  const { t, l } = useI18n();
+  const { t, l, lang } = useI18n();
   const { ids, products, clear } = useCart();
   const { status } = useProducts();
+  const { navigate } = useRouter();
+
   const [quote, setQuote] = useState<QuoteResponse | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
-  const { navigate } = useRouter();
+  const [settings, setSettings] = useState<PublicSettings | null>(null);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -57,8 +62,17 @@ export function CheckoutPage() {
   const [slipUrl, setSlipUrl] = useState<string | null>(null);
   const [agree, setAgree] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<CheckoutField, string>>>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [token, setToken] = useState<string | null>(null);
+  const [botCheckError, setBotCheckError] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const turnstileRef = useRef<TurnstileHandle>(null);
+
+  // KBZPay details + Turnstile key come from the server.
+  useEffect(() => {
+    api.settings().then(setSettings).catch(() => setFormError('common.loadError'));
+  }, []);
 
   // The amount to pay is calculated by the server from database prices.
   const idsKey = ids.join(',');
@@ -107,10 +121,12 @@ export function CheckoutPage() {
   }
 
   const totalMmk = quote?.totals.totalMmk;
+  const unitPrices = new Map(quote?.lines.map((x) => [x.productId, x.unitPriceMmk]));
 
-  const onSubmit = (e: FormEvent) => {
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (totalMmk === undefined) return;
+    if (totalMmk === undefined || submitting) return;
+    setFormError(null);
     const result = validateCheckout({ name, email, emailConfirm, txnRef, slip: slip && { type: slip.type, size: slip.size }, agree });
     const messages: Partial<Record<CheckoutField, string>> = {};
     for (const [field, key] of Object.entries(result)) messages[field as CheckoutField] = t(`checkout.errors.${key}`);
@@ -120,26 +136,56 @@ export function CheckoutPage() {
       document.getElementById(`f-${first}`)?.focus();
       return;
     }
+    if (!token) {
+      setFormError('checkout.errors.server.TURNSTILE_WAIT');
+      return;
+    }
+
+    const form = new FormData();
+    for (const id of ids) form.append('productIds', id);
+    form.append('name', name.trim());
+    form.append('email', email.trim());
+    form.append('emailConfirm', emailConfirm.trim());
+    form.append('txnRef', txnRef.trim());
+    form.append('lang', lang);
+    form.append('agree', String(agree));
+    form.append('cf-turnstile-response', token);
+    form.append('slip', slip!);
+
     setSubmitting(true);
-    // PREVIEW: simulate the network request. Phase 4 sends the form + slip to the Worker.
-    setTimeout(() => {
-      const order = savePreviewOrder({
-        email: email.trim().toLowerCase(),
-        totalMmk,
-        items: products.map((p) => ({ name: p.name, priceMmk: quote?.lines.find((x) => x.productId === p.id)?.unitPriceMmk ?? unitPrice(p) })),
-      });
+    try {
+      const order = await api.createOrder(form);
       clear();
       navigate(`/order/${order.id}`, { replace: true });
-    }, 700);
+    } catch (err) {
+      const code = err instanceof ApiRequestError ? err.code : 'NETWORK';
+      if (code === 'VALIDATION' && err instanceof ApiRequestError && err.fields) {
+        const fieldMessages: Partial<Record<CheckoutField, string>> = {};
+        for (const [field, key] of Object.entries(err.fields)) fieldMessages[field as CheckoutField] = t(`checkout.errors.${key}`);
+        setErrors(fieldMessages);
+      } else if (code === 'TXN_REF_USED') {
+        setErrors({ txnRef: t('checkout.errors.server.TXN_REF_USED') });
+        document.getElementById('f-txnRef')?.focus();
+      } else if (code === 'SLIP_INVALID' || code === 'SLIP_TOO_LARGE') {
+        setErrors({ slip: t(`checkout.errors.server.${code}`) });
+      } else {
+        setFormError(`checkout.errors.server.${KNOWN_ERRORS.includes(code) ? code : 'GENERIC'}`);
+      }
+      // A Turnstile token works only once: get a fresh one for the next try.
+      turnstileRef.current?.reset();
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const describe = (field: CheckoutField, hint?: string) => {
-    const ids = [errors[field] ? `e-${field}` : '', hint ? `h-${field}` : ''].filter(Boolean).join(' ');
-    return { 'aria-invalid': !!errors[field], 'aria-describedby': ids || undefined };
+    const idsFor = [errors[field] ? `e-${field}` : '', hint ? `h-${field}` : ''].filter(Boolean).join(' ');
+    return { 'aria-invalid': !!errors[field], 'aria-describedby': idsFor || undefined };
   };
 
   const [agreeBefore, agreeRest = ''] = t('checkout.agree').split('{terms}');
   const [agreeMiddle, agreeAfter = ''] = agreeRest.split('{refund}');
+  const kbz = settings?.kbzpay;
 
   return (
     <section className="mx-auto max-w-6xl px-5 pt-14">
@@ -170,15 +216,18 @@ export function CheckoutPage() {
                 </div>
                 <div>
                   <dt className="eyebrow">{t('checkout.accountName')}</dt>
-                  <dd className="mt-1 text-paper">{storeConfig.kbzpay.accountName}</dd>
+                  <dd className="mt-1 text-paper">{kbz?.accountName || t('checkout.notSetYet')}</dd>
                 </div>
                 <div>
                   <dt className="eyebrow">{t('checkout.phone')}</dt>
-                  <dd className="mt-1 text-paper tabular-nums">{storeConfig.kbzpay.phone}</dd>
+                  <dd className="mt-1 flex items-center gap-3 text-paper tabular-nums">
+                    {kbz?.phone || t('checkout.notSetYet')}
+                    {kbz?.phone && <CopyButton value={kbz.phone.replace(/\s/g, '')} />}
+                  </dd>
                 </div>
               </dl>
-              <div className="flex aspect-square w-full max-w-48 items-center justify-center justify-self-center rounded-2xl sm:max-w-none border border-dashed border-line bg-ink-2 p-4 text-center text-xs text-dim" aria-label={t('checkout.qr')}>
-                {t('checkout.qrPlaceholder')}
+              <div className="flex aspect-square w-full max-w-48 items-center justify-center justify-self-center overflow-hidden rounded-2xl border border-dashed border-line bg-ink-2 p-4 text-center text-xs text-dim sm:max-w-none">
+                {kbz?.hasQr ? <img src="/api/kbzpay-qr" alt={t('checkout.qr')} className="h-full w-full rounded-lg bg-white object-contain p-1" /> : t('checkout.qrPlaceholder')}
               </div>
             </div>
           </fieldset>
@@ -260,7 +309,7 @@ export function CheckoutPage() {
             {products.map((p) => (
               <li key={p.id} className="flex justify-between gap-3">
                 <span className="text-paper/85">{l(p.name)}</span>
-                <span className="shrink-0 tabular-nums">{formatMmk(unitPrice(p))}</span>
+                <span className="shrink-0 tabular-nums">{unitPrices.has(p.id) ? formatMmk(unitPrices.get(p.id)!) : '…'}</span>
               </li>
             ))}
           </ul>
@@ -268,10 +317,25 @@ export function CheckoutPage() {
             <span>{t('cart.total')}</span>
             <span className="tabular-nums">{totalMmk !== undefined ? formatMmk(totalMmk) : '…'}</span>
           </div>
-          <button type="submit" className="btn btn-primary mt-6 w-full" disabled={submitting || totalMmk === undefined}>
+
+          <div className="mt-6">
+            {settings ? (
+              <Turnstile ref={turnstileRef} siteKey={settings.turnstileSiteKey} onToken={setToken} onError={() => setBotCheckError(true)} />
+            ) : (
+              <div className="min-h-[65px]" />
+            )}
+            {botCheckError && <p className="mt-2 text-xs text-danger">{t('checkout.errors.server.TURNSTILE_LOAD')}</p>}
+          </div>
+
+          <button type="submit" className="btn btn-primary mt-4 w-full" disabled={submitting || totalMmk === undefined}>
             {submitting ? t('checkout.submitting') : t('checkout.submit')}
           </button>
-          <p className="mt-4 rounded-xl bg-amber/10 p-3 text-xs text-amber">{t('checkout.previewNote')}</p>
+          {formError && (
+            <p role="alert" className="mt-4 rounded-xl bg-danger/10 p-3 text-sm text-danger">
+              {t(formError)}
+            </p>
+          )}
+          <p className="mt-4 text-xs text-dim">{t('checkout.afterSubmit')}</p>
         </aside>
       </form>
     </section>

@@ -11,7 +11,7 @@
   },
   "common": {
     "sampleBadge": "Sample",
-    "previewBanner": "Preview — sample products only. Nothing can be bought yet.",
+    "previewBanner": "Preview — sample products. Payments are not real yet.",
     "backToShop": "Back to shop",
     "draftNotice": "Draft text — the partners will review this before launch.",
     "loading": "Loading…",
@@ -126,7 +126,6 @@
     "refund": "Refund policy",
     "submit": "Submit order",
     "submitting": "Submitting…",
-    "previewNote": "Preview mode: no order is really sent and no file is uploaded.",
     "emptyCart": "Your cart is empty — add a product first.",
     "errors": {
       "name": "Please enter your name.",
@@ -136,9 +135,24 @@
       "slipMissing": "Please upload your payment screenshot.",
       "slipType": "Only JPG, PNG or WebP images are accepted.",
       "slipSize": "The image is larger than 5 MB.",
-      "agree": "Please accept the terms to continue."
+      "agree": "Please accept the terms to continue.",
+      "server": {
+        "TXN_REF_USED": "This transaction ID has already been used. Please check the ID on your KBZPay receipt.",
+        "TURNSTILE_FAILED": "The security check failed. Please wait for the check above to finish and submit again.",
+        "TURNSTILE_WAIT": "Please wait a moment for the security check above to finish, then submit again.",
+        "TURNSTILE_LOAD": "The security check couldn't load. Please check your connection or turn off ad-blockers for this site.",
+        "RATE_LIMITED": "Too many attempts. Please wait 15 minutes and try again.",
+        "SLIP_INVALID": "This file is not a valid image. Please upload a JPG, PNG or WebP screenshot.",
+        "SLIP_TOO_LARGE": "The screenshot is larger than 5 MB.",
+        "PRODUCT_UNAVAILABLE": "Some products in your cart are no longer available. Please go back to your cart.",
+        "STORAGE_FULL": "We can't accept orders right now. Please contact us at hello@taggerth.com.",
+        "NETWORK": "Connection problem. Please check your internet and try again.",
+        "GENERIC": "Something went wrong. Please try again."
+      }
     },
-    "quoteUnavailable": "Some products in your cart are no longer available. Please go back to your cart."
+    "quoteUnavailable": "Some products in your cart are no longer available. Please go back to your cart.",
+    "notSetYet": "(will be shown here)",
+    "afterSubmit": "After you submit, we check the payment in our KBZPay account and email your download link."
   },
   "order": {
     "title": "Order {no}",
@@ -167,14 +181,7 @@
     "email": "Confirmation email",
     "total": "Total paid",
     "items": "Items",
-    "demo": "Preview: show other statuses",
-    "demoStates": {
-      "pending": "Checking",
-      "approved": "Approved",
-      "emailed": "Emailed",
-      "rejected": "Rejected"
-    },
-    "notFound": "We couldn't find that order on this device.",
+    "notFound": "We couldn't find that order. Please check the link in your email.",
     "help": "Questions? Email {email} with your order number."
   },
   "footer": {
