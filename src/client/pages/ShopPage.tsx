@@ -1,12 +1,14 @@
 import type { Platform } from '../../shared/types';
 import { ProductCard } from '../components/ProductCard';
-import { sampleProducts } from '../data/sampleProducts';
+import { CatalogueGate } from '../components/CatalogueGate';
+import { useProducts } from '../lib/products';
 import { useI18n } from '../lib/i18n';
 import { Link } from '../lib/router';
 
 export function ShopPage({ platform }: { platform?: Platform }) {
   const { t } = useI18n();
-  const products = sampleProducts.filter((p) => !platform || p.platform === platform);
+  const { products: all } = useProducts();
+  const products = all.filter((p) => !platform || p.platform === platform);
   const key = platform ?? 'all';
 
   const tabs: { to: string; label: string; active: boolean }[] = [
@@ -36,6 +38,7 @@ export function ShopPage({ platform }: { platform?: Platform }) {
         <span className="text-sm text-dim">{t('collection.count', { n: products.length })}</span>
       </div>
 
+      <CatalogueGate>
       {products.length === 0 ? (
         <p className="py-20 text-center text-mute">{t('collection.empty')}</p>
       ) : (
@@ -45,6 +48,7 @@ export function ShopPage({ platform }: { platform?: Platform }) {
           ))}
         </div>
       )}
+      </CatalogueGate>
     </section>
   );
 }

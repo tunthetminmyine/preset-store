@@ -13,7 +13,10 @@
     "sampleBadge": "Sample",
     "previewBanner": "Preview — sample products only. Nothing can be bought yet.",
     "backToShop": "Back to shop",
-    "draftNotice": "Draft text — the partners will review this before launch."
+    "draftNotice": "Draft text — the partners will review this before launch.",
+    "loading": "Loading…",
+    "loadError": "We couldn't load the products. Please check your connection.",
+    "retry": "Try again"
   },
   "home": {
     "eyebrow": "Lightroom presets · DaVinci Resolve LUTs",
@@ -31,10 +34,22 @@
     "explore": "Explore",
     "stepsTitle": "Buying is simple",
     "steps": [
-      { "title": "Choose", "body": "Add the packs you want to your cart." },
-      { "title": "Pay with KBZPay", "body": "Transfer the total and upload a screenshot of your payment." },
-      { "title": "We check", "body": "We confirm the payment in our KBZPay account, usually within a few hours." },
-      { "title": "Download", "body": "Your download link arrives by email. Links work for 7 days." }
+      {
+        "title": "Choose",
+        "body": "Add the packs you want to your cart."
+      },
+      {
+        "title": "Pay with KBZPay",
+        "body": "Transfer the total and upload a screenshot of your payment."
+      },
+      {
+        "title": "We check",
+        "body": "We confirm the payment in our KBZPay account, usually within a few hours."
+      },
+      {
+        "title": "Download",
+        "body": "Your download link arrives by email. Links work for 7 days."
+      }
     ],
     "trust": [
       "Prices in MMK — no foreign card needed",
@@ -122,17 +137,30 @@
       "slipType": "Only JPG, PNG or WebP images are accepted.",
       "slipSize": "The image is larger than 5 MB.",
       "agree": "Please accept the terms to continue."
-    }
+    },
+    "quoteUnavailable": "Some products in your cart are no longer available. Please go back to your cart."
   },
   "order": {
     "title": "Order {no}",
     "thanks": "Thank you! We've received your order.",
     "statusTitle": "Order status",
     "steps": [
-      { "title": "Order received", "body": "Your payment screenshot was uploaded." },
-      { "title": "Checking payment", "body": "We're confirming the transfer in our KBZPay account." },
-      { "title": "Payment approved", "body": "Your download links are being prepared." },
-      { "title": "Email sent", "body": "Check your inbox (and spam folder) for the download email." }
+      {
+        "title": "Order received",
+        "body": "Your payment screenshot was uploaded."
+      },
+      {
+        "title": "Checking payment",
+        "body": "We're confirming the transfer in our KBZPay account."
+      },
+      {
+        "title": "Payment approved",
+        "body": "Your download links are being prepared."
+      },
+      {
+        "title": "Email sent",
+        "body": "Check your inbox (and spam folder) for the download email."
+      }
     ],
     "rejected": "We couldn't confirm this payment. Please check your email for details and how to resubmit.",
     "keepPage": "Bookmark this page to check your order status later. We'll also email you.",
@@ -140,7 +168,12 @@
     "total": "Total paid",
     "items": "Items",
     "demo": "Preview: show other statuses",
-    "demoStates": { "pending": "Checking", "approved": "Approved", "emailed": "Emailed", "rejected": "Rejected" },
+    "demoStates": {
+      "pending": "Checking",
+      "approved": "Approved",
+      "emailed": "Emailed",
+      "rejected": "Rejected"
+    },
     "notFound": "We couldn't find that order on this device.",
     "help": "Questions? Email {email} with your order number."
   },
@@ -183,12 +216,30 @@
     "faq": {
       "title": "Frequently asked questions",
       "items": [
-        { "q": "Do presets work on my phone?", "a": "Yes. Lightroom packs include .dng files for the free Lightroom mobile app. An install guide is included." },
-        { "q": "Do I need DaVinci Resolve Studio?", "a": "LUTs work in the free version. Some PowerGrade nodes need Studio — this is noted on the product page." },
-        { "q": "How long does approval take?", "a": "Payments are checked by hand, usually within a few hours during the day." },
-        { "q": "My download link expired.", "a": "Email us with your order number and we'll send a new link." },
-        { "q": "Can I pay with something other than KBZPay?", "a": "Not yet. KBZPay is the only payment method for now." },
-        { "q": "Can I get a refund?", "a": "Because files are digital, we can't take them back. If a file is broken or you were charged twice, contact us and we'll fix it. See the refund policy." }
+        {
+          "q": "Do presets work on my phone?",
+          "a": "Yes. Lightroom packs include .dng files for the free Lightroom mobile app. An install guide is included."
+        },
+        {
+          "q": "Do I need DaVinci Resolve Studio?",
+          "a": "LUTs work in the free version. Some PowerGrade nodes need Studio — this is noted on the product page."
+        },
+        {
+          "q": "How long does approval take?",
+          "a": "Payments are checked by hand, usually within a few hours during the day."
+        },
+        {
+          "q": "My download link expired.",
+          "a": "Email us with your order number and we'll send a new link."
+        },
+        {
+          "q": "Can I pay with something other than KBZPay?",
+          "a": "Not yet. KBZPay is the only payment method for now."
+        },
+        {
+          "q": "Can I get a refund?",
+          "a": "Because files are digital, we can't take them back. If a file is broken or you were charged twice, contact us and we'll fix it. See the refund policy."
+        }
       ]
     },
     "terms": {

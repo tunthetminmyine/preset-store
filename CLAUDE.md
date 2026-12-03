@@ -68,7 +68,9 @@ Change an architecture decision only after explaining pros/cons to the owner; lo
 - IDs: public order number `PS-000128` style for humans + random internal ID (ULID) for URLs.
 - i18n: all user-facing strings in `src/client/i18n/{en,my}.json`. Burmese = Unicode (no Zawgyi). Font: self-hosted Noto Sans Myanmar.
 - Dates stored as ISO-8601 UTC text; displayed in Asia/Yangon (UTC+06:30).
-- Tests: Vitest (+ `@cloudflare/vitest-pool-workers` for Worker code). Every bug fix gets a test.
+- Tests: Vitest 5 in Node. Worker/API tests get a real in-memory D1 from `wrangler`'s `getPlatformProxy`
+  (`tests/helpers/env.ts`, applies all migrations). `@cloudflare/vitest-pool-workers` was not used: it needs Vitest 4,
+  which triggers an npm install bug (2026-12-03). Every bug fix gets a test.
 - Commits: small, descriptive, imperative mood. Never commit secrets, `.dev.vars`, `.env`, real customer data or slips.
 
 ## 7. Security rules (non-negotiable — detail in `SECURITY.md`)

@@ -1,6 +1,6 @@
 # Architecture
 
-Status: **Proposed in Phase 1 (2026-12-02), awaiting owner review.**
+Status: **Approved by the owner (2026-12-03, at the start of Phase 3).**
 
 ## 1. Big picture
 
@@ -105,15 +105,16 @@ All existing records (Google MX, SPF, DKIM, DMARC, verification TXT, any others)
 Alternative that avoids moving DNS: Cloudflare Pages + a CNAME at Namecheap — but then Cloudflare Access, the public media custom
 domain and future Worker features are harder. **Owner decides in Phase 8.** Development uses `localhost` and `*.workers.dev`.
 
-## 7. Data model (outline — implemented in Phase 3)
+## 7. Data model (implemented in Phase 3 — `migrations/0001_init.sql` is the source of truth)
 
-`partners` · `admin_users` (email, role, telegram_user_id) · `categories` · `products` (owner_partner_id, price_mmk, sale_price_mmk,
-status, is_sample) · `product_translations` (en/my) · `product_media` · `product_files` (R2 key, size, sha256) · `bundles` /
-`bundle_items` · `coupons` · `orders` (public_no, customer name/email, subtotal, discount, total, payment_status, fulfillment_status) ·
-`order_items` (snapshot: product name, unit price, discount allocation, net, owner_partner_id, revenue_share_rule_id) · `payments`
-(txn_ref UNIQUE, slip_key, approved_by, approved_at, rejected_reason) · `download_tokens` · `download_events` · `email_outbox` ·
-`telegram_outbox` · `revenue_share_rules` (effective_from, percentages) · `revenue_records` · `expenses` · `settings` · `audit_logs` ·
-`rate_limits`.
+`partners` · `admin_users` (email, role, telegram_user_id) · `products` (platform, owner_partner_id, price_mmk, sale_price_mmk,
+status, is_bundle, is_sample) · `product_translations` (en/my) · `product_media` · `product_files` (R2 key, size, sha256) ·
+`bundle_items` · `coupons` · `counters` (order numbers) · `orders` (public_no, customer name/email, subtotal, discount, total,
+payment_status, fulfillment_status) · `order_items` (snapshot: product name, list/unit price, discount share, net, owner_partner_id,
+revenue_share_rule_id) · `payments` (txn_ref UNIQUE case-insensitive, slip_key, decided_by, decided_at, rejected_reason) ·
+`download_tokens` · `download_events` · `email_outbox` · `telegram_outbox` · `revenue_share_rules` (owner_share_pct, effective_from) ·
+`revenue_records` · `expenses` · `settings` · `audit_logs` · `rate_limits`. No separate categories table: `products.platform`
+(lightroom / resolve) is the category.
 
 Payment status and fulfillment status are separate columns, per the brief.
 
@@ -121,4 +122,7 @@ Payment status and fulfillment status are separate columns, per the brief.
 
 | Date | ID | Decision | Status |
 |---|---|---|---|
-| 2026-12-02 | AD-1…AD-12 | Initial architecture (see CLAUDE.md §4) | Proposed — awaiting owner review |
+| 2026-12-02 | AD-1…AD-12 | Initial architecture (see CLAUDE.md §4) | Approved 2026-12-03 |
+| 2026-12-03 | AD-13 | Public order status uses the random order ID in the URL; email shown masked; no txn ref or internal IDs returned | Implemented (Phase 3) |
+| 2026-12-03 | AD-14 | Revenue split: owner gets `owner_share_pct` %, other partner the rest (floor), remainder to owner; rule copied onto each order item at purchase | Implemented (Phase 3) |
+| 2026-12-03 | AD-15 | `POST /api/orders` is wired in Phase 4 (needs slip upload + Turnstile); the order service is built and tested now | Phase 3 |

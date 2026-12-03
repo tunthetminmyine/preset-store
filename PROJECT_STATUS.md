@@ -1,41 +1,47 @@
 # Project Status
 
-_Last updated: 2026-12-02 (Phase 2 session 1, updated 15:20)_
+_Last updated: 2026-12-03 (Phase 3 session 1)_
 
 ## Current phase
 
-**Phase 2 — Frontend & design** (built; waiting for the owner to run it locally and review)
+**Phase 3 — Backend & database** (built and tested locally; waiting for owner review)
 
-Phase 1 is done except the formal architecture sign-off: the owner said "start phase two" without commenting on the
-three changes (Workers instead of Pages, Access login, Apps Script pull). Treated as provisional approval;
-**confirm before Phase 3**, because Phase 3 builds on the Worker.
+Architecture AD-1…AD-12 approved by the owner on 2026-12-03 ("start Phase 3" after being asked to confirm).
 
 ## Completed
 
 ### Phase 1
 - [x] Brief reviewed, free-tier limits verified, architecture + roadmap + docs written
-- [x] Node.js and Git installed on Windows; private repo https://github.com/tunthetminmyine/preset-store
-- [x] Local clone at `C:\Users\ERIC\Projects\preset-store` (on `main`, up to date) and connected to Claude
+- [x] Node.js and Git on Windows; private repo https://github.com/tunthetminmyine/preset-store
+- [x] Local clone at `C:\Users\ERIC\Projects\preset-store`, connected to Claude
 
-### Phase 2 (2026-12-02)
-- [x] Vite + React 19 + TypeScript (strict) + Tailwind CSS 4 setup (`package.json`, `vite.config.ts`, `tsconfig.json`)
-- [x] Pages: home, shop (all / Lightroom / Resolve), product page with before/after slider, cart, checkout (KBZPay
-      instructions + form + slip picker with validation), order status (with preview-only status switcher),
-      about, how to buy, FAQ, terms, privacy, refund, contact, 404
-- [x] English / Burmese switch (Unicode, Noto Sans Myanmar via @fontsource, remembered in the browser)
-- [x] Mobile layout with menu; dark "cinema" design, teal/amber accents, film grain
-- [x] 8 sample products (flagged `isSample`), generated placeholder scene images in `public/samples/`
-- [x] Shared logic for later server reuse: `src/shared/pricing.ts` (integer MMK), `src/shared/validation.ts` (checkout rules)
-- [x] Tiny built-in router instead of react-router (one dependency fewer)
+### Phase 2 (2026-12-02) — pushed to GitHub as commit 31b8d7d
+- [x] Vite + React 19 + TS strict + Tailwind 4 storefront: home, shop, product (before/after slider), cart,
+      checkout UI, order status (preview), info/legal pages, 404, EN/MY switch, mobile layout
+- [x] Burmese rendering checked with Noto Sans Myanmar (line-height/letter-spacing fixes)
+
+### Phase 3 (2026-12-03)
+- [x] One Cloudflare Worker (`wrangler.jsonc`, `src/worker/index.ts`) + `@cloudflare/vite-plugin`: `npm run dev` runs site + API + local D1
+- [x] D1 schema `migrations/0001_init.sql`: partners, admin_users, products (+translations, media, files, bundle_items),
+      coupons, counters, orders, order_items (price/owner/rule snapshots), payments (txn_ref UNIQUE, case-insensitive),
+      download_tokens/events, email_outbox, telegram_outbox, revenue_share_rules, revenue_records, expenses, settings,
+      audit_logs, rate_limits. CHECK constraints for money and statuses.
+- [x] `migrations/0002_defaults.sql`: 2 partners, default revenue rule (owner 100%), settings keys
+- [x] `scripts/seed-sample.sql`: the 8 sample products (is_sample = 1) — local only; `npm run db:reset`
+- [x] API (Hono + Zod): `GET /api/health`, `GET /api/products`, `GET /api/products/:slug`, `POST /api/cart/quote`
+      (server-side prices), `GET /api/orders/:id` (public status, masked email)
+- [x] Services: `createOrder` (one atomic DB.batch: order, items, payment, outbox rows, audit; txn ref reuse refused,
+      including simultaneous submits), revenue split + discount allocation + revenue records (idempotent)
+- [x] Storefront now loads products from the API (loading/error states); checkout "amount to pay" comes from the server
+- [x] Removed `src/client/data/sampleProducts.ts` (data now lives in the database seed) — owner deletes it via `git rm`
 
 ## Pending
 
-- [x] Owner ran the site locally (desktop + phone over Wi-Fi)
-- [ ] Owner: review look & feel and Burmese wording
-- [ ] Owner: commit + push Phase 2 to GitHub
-- [ ] Owner: confirm the architecture changes (before Phase 3)
-- [ ] Owner: brand inputs (store name, logo, fonts) — placeholder name "Preset Store" in `src/client/config.ts`
-- [ ] Partners: real product names, prices, descriptions, preview images; review Burmese wording and legal drafts
+- [ ] Owner: `npm install`, `npm run db:reset`, `npm run dev` on Windows and look around (should look the same as Phase 2)
+- [ ] Owner: commit + push Phase 3 (incl. `git rm src/client/data/sampleProducts.ts`)
+- [ ] Owner: brand inputs (store name, logo) — still "Preset Store"
+- [ ] Partners: real products/prices/texts; Burmese wording review; legal drafts review
+- Not needed yet: Cloudflare account (local dev needs none). Needed in Phase 4 (R2) — owner creates a free account then.
 
 ## Verified facts (2026-12-02 — re-check before launch)
 
@@ -51,49 +57,51 @@ three changes (Workers instead of Pages, Access login, Apps Script pull). Treate
 
 ## Important decisions
 
-See `CLAUDE.md` §4 (AD-1 … AD-12). Provisionally accepted (see Current phase).
-Phase 2 additions: no router library (own ~70-line router); fonts self-hosted via @fontsource npm packages;
-before/after previews use a CSS "ungraded" filter until real before/after images exist.
+See `CLAUDE.md` §4 and `docs/ARCHITECTURE.md` → Decision log (AD-1 … AD-15).
 
 ## Open questions for the owner (ask when the relevant phase starts)
 
-1. KBZPay: personal or business/merchant account? Does it allow commercial collection? (before Phase 4)
+1. KBZPay: personal or business/merchant account? Does it allow commercial collection? (**before Phase 4**)
 2. Is `hello@taggerth.com` a full Workspace user or an alias/group? Apps Script must run as a real user. (Phase 6)
 3. Are you the Google Workspace super-admin? (Phase 6/7)
 4. Partner's Google email (for admin login) and Telegram account (Phase 5/7)
-5. Brand assets: logo, store name on the site, preferred fonts (**Phase 2 — needed now**)
+5. Brand assets: logo, store name (owner is making them)
 6. Default revenue-share rule (assumed: 100% to product owner; shared expenses 50/50) (Phase 7)
 7. Payment-slip retention period (proposed: 180 days after order completion) (Phase 4)
 
 ## Answered questions
 
-- Domain: preset.taggerth.com (main domain reserved for Tagger business)
-- Business email: hello@taggerth.com (Google Workspace, working)
+- Domain: preset.taggerth.com; business email hello@taggerth.com (Google Workspace)
 - Partner product ownership: Lightroom → friend; DaVinci Resolve → owner
 - No n8n unless necessary; guest checkout only; MMK; English + Burmese
-- Owner's computer: Windows (x64); local project path `C:\Users\ERIC\Projects\preset-store`
+- Owner's computer: Windows (x64); project at `C:\Users\ERIC\Projects\preset-store`; uses PowerShell/cmd in Windows Terminal
+- Owner prefers replies in Burmese (mixed with English terms); Claude checks the owner's Terminal via screenshots instead of asking for them
+- Architecture approved 2026-12-03
 
-## Known issues
+## Known issues / limitations
 
-- Claude's cloud workspace can now download npm packages (fixed 2026-12-02 15:15): Claude runs install/typecheck/test/build
-  itself in a copy at /home/claude/work and writes changed files into the owner's folder. Claude still cannot push to
-  GitHub or type into the owner's terminal — owner runs git commands.
-- Burmese wording written by Claude — a native speaker (owner/partner) should still review it.
-- Order page and checkout are preview-only: orders are stored in the browser (`src/client/lib/previewOrders.ts`).
+- Claude works in a cloud copy (`/home/claude/work/preset-store`, npm allowed) and writes changed files into the owner's
+  folder. Claude cannot push to GitHub or type in the owner's terminal; the owner runs git commands.
+- `@cloudflare/vitest-pool-workers` not used (needs Vitest 4 → npm "edgesOut" install bug). Tests use wrangler's
+  `getPlatformProxy` instead — same D1 engine, runs in Node.
+- `package.json` overrides `ws` to ^8.22.3 (fixes a high-severity advisory in Miniflare's dependency; dev-only tool).
+- Order status page and order submission are still preview-only (browser storage) until Phase 4.
+- KBZPay name/number on checkout still come from `src/client/config.ts` placeholders (settings API in Phase 4).
+- Burmese wording written by Claude — needs native review.
 
-## Testing results (2026-12-02)
+## Testing results (2026-12-03)
 
-- Full toolchain (2026-12-02 15:15): `tsc --noEmit` clean, Vitest 15/15 passed, `vite build` OK (JS 90 kB gzip), `npm audit` 0 vulnerabilities
-  (vitest upgraded 3 → 5 to fix tinypool/@vitest/mocker advisories).
-- Owner ran `npm install` + `npm run dev` on Windows successfully (Vite 7.3.8), also on the LAN for phone testing.
-- Burmese rendering checked with the real Noto Sans Myanmar font: fixed overlapping heading lines, cramped small text,
-  letter-spaced labels, oversized QR box on phones.
-- Browser run (Playwright/Chromium, 1366×900 and 390×844): home, shop, product, cart, checkout errors, full checkout →
-  order page, FAQ, mobile menu — all render, 0 console errors.
-- EN/MY dictionaries have identical keys (script check).
+- `npm run typecheck` (client + worker configs, strict): clean
+- `npm test`: 44/44 passed — pricing 8, validation 7, revenue maths 9, API/DB 20 (catalogue, server pricing incl. ignoring
+  browser prices and SQL-injection-style IDs, atomic order creation, price snapshots, sequential order numbers,
+  txn-ref reuse incl. different letter case and two simultaneous submits, public status masking, revenue records
+  idempotent + historical rule kept, DB CHECK constraints)
+- `npm run build`: OK (client JS 88.8 kB gzip); `npm audit`: 0 vulnerabilities
+- Dev server (site + Worker + local D1) checked in Chromium: home, product (MY, mobile), checkout amount from server — 0 console errors
 
 ## Next recommended actions
 
-1. Owner: run the site locally and review (instructions in README → Local development).
-2. Owner: send feedback + brand choices; Claude adjusts.
-3. Owner: confirm architecture → start **Phase 3** (Worker + D1 + API).
+1. Owner: run Phase 3 locally (README → Local development), push to GitHub.
+2. Owner: answer open question 1 (KBZPay account type) and create a free Cloudflare account (needed for R2 in Phase 4).
+3. Phase 4: R2 buckets, slip upload + validation, Turnstile, rate limits, `POST /api/orders`, KBZPay details from settings.
+   **Adding a payment method to Cloudflare for R2 needs the owner's explicit approval.**

@@ -4,6 +4,7 @@ import { Layout } from './components/Layout';
 import { storeConfig } from './config';
 import { CartProvider } from './lib/cart';
 import { I18nProvider, useI18n } from './lib/i18n';
+import { ProductsProvider } from './lib/products';
 import { matchPath, RouterProvider, useRouter } from './lib/router';
 import { CartPage } from './pages/CartPage';
 import { CheckoutPage } from './pages/CheckoutPage';
@@ -64,9 +65,11 @@ export function App() {
   return (
     <I18nProvider>
       <RouterProvider>
-        <CartProvider>
-          <Routes />
-        </CartProvider>
+        <ProductsProvider>
+          <CartProvider>
+            <Routes />
+          </CartProvider>
+        </ProductsProvider>
       </RouterProvider>
     </I18nProvider>
   );

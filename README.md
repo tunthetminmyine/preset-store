@@ -4,7 +4,7 @@ Premium store for Lightroom presets and DaVinci Resolve colour-grading assets, f
 serving Myanmar (MMK pricing, English + Burmese). Manual KBZPay payments approved via Telegram; automatic
 email delivery of expiring download links.
 
-> **Status:** Phase 2 (storefront with sample data, no backend yet). See `PROJECT_STATUS.md`.
+> **Status:** Phase 3 (storefront + Worker API + local D1 database with sample data). See `PROJECT_STATUS.md`.
 
 ## Technology stack
 
@@ -53,25 +53,30 @@ preset-store/
 - Optional: **Visual Studio Code** — https://code.visualstudio.com
 - Wrangler (Cloudflare CLI) is installed per project by `npm install`; no global install needed.
 
-## Local development (from Phase 2)
+## Local development
 
 ```powershell
-npm install          # install dependencies
-npm run dev          # start site + API at http://localhost:5173
-npm test             # run tests
+npm install          # install dependencies (after every pull that changes package.json)
+npm run db:reset     # create the LOCAL database: migrations + sample products (safe to repeat)
+npm run dev          # site + API at http://localhost:5173  (add "-- --host" to open it on your phone)
+npm test             # run all tests (uses its own temporary database)
+npm run build        # type-check + production build
 ```
+
+Useful extras: `npm run db:migrate` (apply new migrations to the local DB), `npm run cf-types`
+(regenerate `worker-configuration.d.ts` after changing `wrangler.jsonc`).
 
 ## Environment variables
 
 Local secrets go in `.dev.vars` (copy from `.env.example`). Production secrets are set with
 `npx wrangler secret put NAME`. Never commit real values. List of variables: `.env.example`.
 
-## Database setup (from Phase 3)
+## Database
 
-```powershell
-npx wrangler d1 migrations apply preset-store-db --local    # local database
-npx wrangler d1 migrations apply preset-store-db --remote   # Cloudflare (with approval)
-```
+- Schema changes only through new files in `migrations/` (`0003_*.sql` …) — never edit an applied migration.
+- `migrations/0002_defaults.sql` holds real starting data (partners, default revenue rule, settings).
+- `scripts/seed-sample.sql` holds SAMPLE products (`is_sample = 1`) for local development only.
+- Production (`--remote`) migrations are applied in Phase 8, with owner approval.
 
 ## Deployment
 

@@ -5,7 +5,8 @@ import { PlatformTag } from '../components/PlatformTag';
 import { Price } from '../components/Price';
 import { ProductCard } from '../components/ProductCard';
 import { storeConfig } from '../config';
-import { findProductBySlug, sampleProducts } from '../data/sampleProducts';
+import { CatalogueGate } from '../components/CatalogueGate';
+import { useProducts } from '../lib/products';
 import { useCart } from '../lib/cart';
 import { useI18n } from '../lib/i18n';
 import { Link } from '../lib/router';
@@ -14,7 +15,8 @@ import { NotFoundPage } from './NotFoundPage';
 export function ProductPage({ slug }: { slug: string }) {
   const { t, l } = useI18n();
   const cart = useCart();
-  const product = findProductBySlug(slug);
+  const { status, products, bySlug } = useProducts();
+  const product = bySlug(slug);
   const [active, setActive] = useState(0);
 
   useEffect(() => {
@@ -22,11 +24,12 @@ export function ProductPage({ slug }: { slug: string }) {
     if (product) document.title = `${l(product.name)} — ${storeConfig.storeName}`;
   }, [product, l]);
 
+  if (status !== 'ready') return <CatalogueGate>{null}</CatalogueGate>;
   if (!product) return <NotFoundPage message={t('product.notFound')} />;
 
   const inCart = cart.has(product.id);
   const saving = product.salePriceMmk !== undefined && product.salePriceMmk < product.priceMmk ? product.priceMmk - product.salePriceMmk : 0;
-  const related = sampleProducts.filter((p) => p.platform === product.platform && p.id !== product.id).slice(0, 3);
+  const related = products.filter((p) => p.platform === product.platform && p.id !== product.id).slice(0, 3);
 
   return (
     <>

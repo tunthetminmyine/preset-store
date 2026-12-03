@@ -1,12 +1,10 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { cloudflare } from '@cloudflare/vite-plugin';
 
-// Phase 2: frontend only. Phase 3 adds @cloudflare/vite-plugin so the Worker API runs alongside.
+// `npm run dev` runs the React site AND the Worker API (with a local D1 database) together.
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), cloudflare()],
   server: { port: 5173 },
-  test: {
-    include: ['tests/**/*.test.ts'],
-  },
 });

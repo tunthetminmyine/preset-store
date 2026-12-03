@@ -1,12 +1,14 @@
 import { BeforeAfter } from '../components/BeforeAfter';
 import { ProductCard } from '../components/ProductCard';
-import { sampleProducts } from '../data/sampleProducts';
+import { CatalogueGate } from '../components/CatalogueGate';
+import { useProducts } from '../lib/products';
 import { useI18n } from '../lib/i18n';
 import { Link } from '../lib/router';
 
 export function HomePage() {
   const { t, tr } = useI18n();
-  const featured = sampleProducts.filter((p) => p.featured).slice(0, 4);
+  const { products } = useProducts();
+  const featured = products.filter((p) => p.featured).slice(0, 4);
   const steps = tr<{ title: string; body: string }[]>('home.steps');
   const trust = tr<string[]>('home.trust');
 
@@ -53,11 +55,13 @@ export function HomePage() {
             {t('home.viewAll')} →
           </Link>
         </div>
-        <div className="mt-8 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
-          {featured.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </div>
+        <CatalogueGate>
+          <div className="mt-8 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+            {featured.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        </CatalogueGate>
       </section>
 
       {/* Collections */}

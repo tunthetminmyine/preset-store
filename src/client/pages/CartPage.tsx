@@ -1,12 +1,24 @@
 import { formatMmk, unitPrice } from '../../shared/pricing';
+import { CatalogueGate } from '../components/CatalogueGate';
 import { PlatformTag } from '../components/PlatformTag';
+import { useProducts } from '../lib/products';
 import { useCart } from '../lib/cart';
 import { useI18n } from '../lib/i18n';
 import { Link } from '../lib/router';
 
 export function CartPage() {
   const { t, l } = useI18n();
-  const { products, totals, remove } = useCart();
+  const { ids, products, totals, remove } = useCart();
+  const { status } = useProducts();
+
+  if (ids.length > 0 && status !== 'ready') {
+    return (
+      <section className="mx-auto max-w-4xl px-5 pt-14">
+        <h1 className="font-display text-4xl text-paper sm:text-5xl">{t('cart.title')}</h1>
+        <CatalogueGate>{null}</CatalogueGate>
+      </section>
+    );
+  }
 
   return (
     <section className="mx-auto max-w-4xl px-5 pt-14">

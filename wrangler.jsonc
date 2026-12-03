@@ -1,0 +1,28 @@
+// Cloudflare Worker config. One Worker serves the React site (static assets) and the /api backend.
+// Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "preset-store",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-28",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    // Unknown paths load the React app (it shows its own 404 page).
+    "not_found_handling": "single-page-application",
+    // These paths always go to the Worker, even when a browser navigates to them.
+    "run_worker_first": ["/api/*", "/download/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "preset-store-db",
+      // Placeholder for local development. Replaced with the real ID in Phase 8 (after owner approval).
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "APP_ENV": "development"
+  },
+  "observability": { "enabled": true }
+}

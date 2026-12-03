@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { Product } from '../../shared/types';
 import { cartTotals } from '../../shared/pricing';
 import type { CartTotals } from '../../shared/pricing';
-import { findProductById } from '../data/sampleProducts';
+import { useProducts } from './products';
 
 const STORAGE_KEY = 'ps_cart';
 
@@ -12,8 +12,7 @@ function load(): string[] {
     const raw = localStorage.getItem(STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(parsed)) return [];
-    // Keep only IDs of products that still exist; drop duplicates.
-    return [...new Set(parsed.filter((x): x is string => typeof x === 'string' && !!findProductById(x)))];
+    return [...new Set(parsed.filter((x): x is string => typeof x === 'string' && x.length <= 64))].slice(0, 50);
   } catch {
     return [];
   }
@@ -22,6 +21,7 @@ function load(): string[] {
 interface CartValue {
   ids: string[];
   products: Product[];
+  /** Display-only totals. The amount to pay always comes from the server (POST /api/cart/quote). */
   totals: CartTotals;
   has: (id: string) => boolean;
   add: (id: string) => void;
@@ -32,7 +32,13 @@ interface CartValue {
 const CartContext = createContext<CartValue | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { status, byId } = useProducts();
   const [ids, setIds] = useState<string[]>(load);
+
+  // Once the catalogue has loaded, drop products that no longer exist.
+  useEffect(() => {
+    if (status === 'ready') setIds((cur) => (cur.every((id) => byId(id)) ? cur : cur.filter((id) => byId(id))));
+  }, [status, byId]);
 
   useEffect(() => {
     try {
@@ -47,7 +53,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const clear = useCallback(() => setIds([]), []);
 
   const value = useMemo<CartValue>(() => {
-    const products = ids.map(findProductById).filter((p): p is Product => !!p);
+    const products = ids.map(byId).filter((p): p is Product => !!p);
     return {
       ids,
       products,
@@ -57,7 +63,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       remove,
       clear,
     };
-  }, [ids, add, remove, clear]);
+  }, [ids, byId, add, remove, clear]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

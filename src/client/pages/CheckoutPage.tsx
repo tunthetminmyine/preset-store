@@ -6,7 +6,11 @@ import type { CheckoutField } from '../../shared/validation';
 import { storeConfig } from '../config';
 import { useCart } from '../lib/cart';
 import { useI18n } from '../lib/i18n';
+import { api, ApiRequestError } from '../lib/api';
+import type { QuoteResponse } from '../lib/api';
 import { savePreviewOrder } from '../lib/previewOrders';
+import { useProducts } from '../lib/products';
+import { CatalogueGate } from '../components/CatalogueGate';
 import { Link, useRouter } from '../lib/router';
 
 function CopyButton({ value }: { value: string }) {
@@ -39,7 +43,10 @@ function FieldError({ id, children }: { id: string; children: ReactNode }) {
 
 export function CheckoutPage() {
   const { t, l } = useI18n();
-  const { products, totals, clear } = useCart();
+  const { ids, products, clear } = useCart();
+  const { status } = useProducts();
+  const [quote, setQuote] = useState<QuoteResponse | null>(null);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
   const { navigate } = useRouter();
 
   const [name, setName] = useState('');
@@ -53,6 +60,25 @@ export function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  // The amount to pay is calculated by the server from database prices.
+  const idsKey = ids.join(',');
+  useEffect(() => {
+    if (!idsKey) return;
+    let cancelled = false;
+    setQuote(null);
+    setQuoteError(null);
+    api
+      .quote(idsKey.split(','))
+      .then((q) => !cancelled && setQuote(q))
+      .catch((e: unknown) => {
+        if (cancelled) return;
+        setQuoteError(e instanceof ApiRequestError && e.code === 'PRODUCT_UNAVAILABLE' ? 'checkout.quoteUnavailable' : 'common.loadError');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [idsKey]);
+
   // Preview of the chosen screenshot; free the memory when it changes.
   useEffect(() => {
     if (!slip) return setSlipUrl(null);
@@ -60,6 +86,14 @@ export function CheckoutPage() {
     setSlipUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [slip]);
+
+  if (ids.length > 0 && status !== 'ready') {
+    return (
+      <section className="mx-auto max-w-6xl px-5 pt-14">
+        <CatalogueGate>{null}</CatalogueGate>
+      </section>
+    );
+  }
 
   if (products.length === 0) {
     return (
@@ -72,8 +106,11 @@ export function CheckoutPage() {
     );
   }
 
+  const totalMmk = quote?.totals.totalMmk;
+
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (totalMmk === undefined) return;
     const result = validateCheckout({ name, email, emailConfirm, txnRef, slip: slip && { type: slip.type, size: slip.size }, agree });
     const messages: Partial<Record<CheckoutField, string>> = {};
     for (const [field, key] of Object.entries(result)) messages[field as CheckoutField] = t(`checkout.errors.${key}`);
@@ -88,8 +125,8 @@ export function CheckoutPage() {
     setTimeout(() => {
       const order = savePreviewOrder({
         email: email.trim().toLowerCase(),
-        totalMmk: totals.totalMmk,
-        items: products.map((p) => ({ name: p.name, priceMmk: unitPrice(p) })),
+        totalMmk,
+        items: products.map((p) => ({ name: p.name, priceMmk: quote?.lines.find((x) => x.productId === p.id)?.unitPriceMmk ?? unitPrice(p) })),
       });
       clear();
       navigate(`/order/${order.id}`, { replace: true });
@@ -119,8 +156,16 @@ export function CheckoutPage() {
                 <div>
                   <dt className="eyebrow">{t('checkout.amount')}</dt>
                   <dd className="mt-1 flex items-center gap-3">
-                    <span className="font-display text-3xl text-amber tabular-nums">{formatMmk(totals.totalMmk)}</span>
-                    <CopyButton value={String(totals.totalMmk)} />
+                    {totalMmk !== undefined ? (
+                      <>
+                        <span className="font-display text-3xl text-amber tabular-nums">{formatMmk(totalMmk)}</span>
+                        <CopyButton value={String(totalMmk)} />
+                      </>
+                    ) : quoteError ? (
+                      <span className="text-sm text-danger">{t(quoteError)}</span>
+                    ) : (
+                      <span className="h-5 w-5 animate-spin rounded-full border-2 border-line border-t-amber" aria-label={t('common.loading')} />
+                    )}
                   </dd>
                 </div>
                 <div>
@@ -221,9 +266,9 @@ export function CheckoutPage() {
           </ul>
           <div className="mt-4 flex justify-between border-t border-line pt-4 font-medium">
             <span>{t('cart.total')}</span>
-            <span className="tabular-nums">{formatMmk(totals.totalMmk)}</span>
+            <span className="tabular-nums">{totalMmk !== undefined ? formatMmk(totalMmk) : '…'}</span>
           </div>
-          <button type="submit" className="btn btn-primary mt-6 w-full" disabled={submitting}>
+          <button type="submit" className="btn btn-primary mt-6 w-full" disabled={submitting || totalMmk === undefined}>
             {submitting ? t('checkout.submitting') : t('checkout.submit')}
           </button>
           <p className="mt-4 rounded-xl bg-amber/10 p-3 text-xs text-amber">{t('checkout.previewNote')}</p>
