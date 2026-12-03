@@ -218,17 +218,33 @@ export function CheckoutPage() {
                   <dt className="eyebrow">{t('checkout.accountName')}</dt>
                   <dd className="mt-1 text-paper">{kbz?.accountName || t('checkout.notSetYet')}</dd>
                 </div>
-                <div>
-                  <dt className="eyebrow">{t('checkout.phone')}</dt>
-                  <dd className="mt-1 flex items-center gap-3 text-paper tabular-nums">
-                    {kbz?.phone || t('checkout.notSetYet')}
-                    {kbz?.phone && <CopyButton value={kbz.phone.replace(/\s/g, '')} />}
-                  </dd>
-                </div>
+                {/* The number is optional: many people pay by scanning the QR code. */}
+                {kbz?.phone && (
+                  <div>
+                    <dt className="eyebrow">{t('checkout.phone')}</dt>
+                    <dd className="mt-1 flex items-center gap-3 text-paper tabular-nums">
+                      {kbz.phone}
+                      <CopyButton value={kbz.phone.replace(/\s/g, '')} />
+                    </dd>
+                  </div>
+                )}
               </dl>
-              <div className="flex aspect-square w-full max-w-48 items-center justify-center justify-self-center overflow-hidden rounded-2xl border border-dashed border-line bg-ink-2 p-4 text-center text-xs text-dim sm:max-w-none">
-                {kbz?.hasQr ? <img src="/api/kbzpay-qr" alt={t('checkout.qr')} className="h-full w-full rounded-lg bg-white object-contain p-1" /> : t('checkout.qrPlaceholder')}
-              </div>
+              {kbz?.hasQr ? (
+                <div className="w-full max-w-48 justify-self-center sm:max-w-none">
+                  {/* Tap to open full size; "Save" lets phone users scan it from their gallery inside KBZPay. */}
+                  <a href="/api/kbzpay-qr" target="_blank" rel="noopener" className="block overflow-hidden rounded-2xl border border-line bg-white" title={t('checkout.qrOpen')}>
+                    <img src="/api/kbzpay-qr" alt={t('checkout.qr')} className="block h-auto w-full" />
+                  </a>
+                  <div className="mt-2 flex justify-center gap-3 text-xs">
+                    <a href="/api/kbzpay-qr" target="_blank" rel="noopener" className="text-mute underline underline-offset-2 hover:text-paper">{t('checkout.qrOpen')}</a>
+                    <a href="/api/kbzpay-qr" download="kbzpay-qr.jpg" className="text-mute underline underline-offset-2 hover:text-paper">{t('checkout.qrSave')}</a>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex aspect-square w-full max-w-48 items-center justify-center justify-self-center rounded-2xl border border-dashed border-line bg-ink-2 p-4 text-center text-xs text-dim sm:max-w-none">
+                  {t('checkout.qrPlaceholder')}
+                </div>
+              )}
             </div>
           </fieldset>
 

@@ -62,4 +62,3 @@ INSERT INTO bundle_items (bundle_id, product_id) VALUES ('p_dr_bundle', 'p_dr_ce
 INSERT INTO bundle_items (bundle_id, product_id) VALUES ('p_dr_bundle', 'p_dr_night') ON CONFLICT DO NOTHING;
 
 UPDATE settings SET value = 'Sample Account (preview)' WHERE key = 'kbzpay_account_name';
-UPDATE settings SET value = '09 ••• ••• •••' WHERE key = 'kbzpay_phone';

@@ -21,6 +21,8 @@ credentials*.json
 service-account*.json
 
 # Data that must never be committed
+# KBZPay QR, real account details and other personal files
+private/
 backups/
 *.sql.gz
 exports/

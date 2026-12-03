@@ -152,7 +152,9 @@
     },
     "quoteUnavailable": "Some products in your cart are no longer available. Please go back to your cart.",
     "notSetYet": "(will be shown here)",
-    "afterSubmit": "After you submit, we check the payment in our KBZPay account and email your download link."
+    "afterSubmit": "After you submit, we check the payment in our KBZPay account and email your download link.",
+    "qrOpen": "Open full size",
+    "qrSave": "Save QR"
   },
   "order": {
     "title": "Order {no}",

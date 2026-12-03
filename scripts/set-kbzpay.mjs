@@ -1,6 +1,7 @@
 // Set the KBZPay details shown at checkout (LOCAL database; add --remote in Phase 8 for the live site).
 // Usage (PowerShell: use npm.cmd):
 //   npm run kbzpay -- --name "Account Name" --phone "09 123 456 789" --qr "C:\path\to\qr.png"
+//   npm run kbzpay -- --no-phone      (hide the phone number at checkout; customers scan the QR instead)
 // Every option is optional; only the ones you pass are changed. Admin dashboard replaces this in Phase 7.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -23,7 +24,8 @@ const name = opt('name');
 const phone = opt('phone');
 const qr = opt('qr');
 if (name !== undefined) updates.push(`UPDATE settings SET value = ${sqlText(name.slice(0, 100))}, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE key = 'kbzpay_account_name';`);
-if (phone !== undefined) updates.push(`UPDATE settings SET value = ${sqlText(phone.slice(0, 30))}, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE key = 'kbzpay_phone';`);
+if (args.includes('--no-phone')) updates.push(`UPDATE settings SET value = '', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE key = 'kbzpay_phone';`);
+else if (phone !== undefined) updates.push(`UPDATE settings SET value = ${sqlText(phone.slice(0, 30))}, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE key = 'kbzpay_phone';`);
 
 if (qr !== undefined) {
   if (!existsSync(qr)) throw new Error(`QR file not found: ${qr}`);
