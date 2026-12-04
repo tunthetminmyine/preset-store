@@ -2,13 +2,14 @@
  * Preset Store — email sender. Runs inside Google Apps Script as hello@taggerth.com.
  *
  * Every minute it asks the store (Cloudflare Worker) for emails waiting to be sent, sends them with
- * MailApp (from hello@taggerth.com), and reports back. Every request is signed with a shared secret,
+ * GmailApp (from hello@taggerth.com, or the alias in MAIL_FROM), and reports back. Every request is signed with a shared secret,
  * so nobody else can read or fake the email queue. No web app deployment is needed.
  *
  * One-time setup (guided by Claude):
  *   1. Project Settings → Script Properties: add
  *        WORKER_URL        = https://preset.taggerth.com      (or a temporary test URL)
  *        MAIL_HMAC_SECRET  = (the same long secret as the Worker's MAIL_HMAC_SECRET)
+ *        MAIL_FROM         = store@taggerth.com   (optional; must be a "Send mail as" alias in Gmail)
  *   2. Run `testConnection` once (approve the permissions Google asks for).
  *   3. Run `installTrigger` once → pollOutbox then runs every minute.
  */
@@ -27,17 +28,15 @@ function pollOutbox() {
     const claimed = callStore_('/api/mail/claim', { limit: Math.min(MAX_PER_RUN, quota) });
     const jobs = (claimed.data && claimed.data.jobs) || [];
     if (jobs.length === 0) return;
+    const from = String(PropertiesService.getScriptProperties().getProperty('MAIL_FROM') || '');
 
     const results = jobs.map(function (job) {
       try {
-        MailApp.sendEmail({
-          to: job.to,
-          subject: job.subject,
-          body: job.body,
-          htmlBody: job.htmlBody,
-          name: job.name,
-          replyTo: job.replyTo,
-        });
+        // GmailApp (not MailApp): Gmail rejected MailApp messages from this new domain, while normal Gmail
+        // sending is delivered. GmailApp also allows sending from an alias (Script Property MAIL_FROM).
+        const options = { htmlBody: job.htmlBody, name: job.name, replyTo: job.replyTo };
+        if (from) options.from = from;
+        GmailApp.sendEmail(job.to, job.subject, job.body, options);
         return { id: job.id, status: 'sent' };
       } catch (e) {
         return { id: job.id, status: 'failed', error: String(e).slice(0, 900) };

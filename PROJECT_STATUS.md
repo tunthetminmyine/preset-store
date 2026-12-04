@@ -1,10 +1,10 @@
 # Project Status
 
-_Last updated: 2026-12-04 13:25 (Phase 6 + 7 built and live-tested on the owner's PC)_
+_Last updated: 2026-12-04 17:05 (Phase 8 done — live at https://preset.taggerth.com)_
 
 ## Current phase
 
-**Phase 7 — Admin dashboard** (built, 113 tests, live-tested on the owner's PC). Next: Phase 8 production deployment.
+**LIVE — https://preset.taggerth.com.** Phase 9 real purchase passed end-to-end on 2026-12-04 (114 tests). Next: store@ alias, partner onboarding, real catalogue.
 
 Architecture AD-1…AD-12 approved by the owner on 2026-12-03 ("start Phase 3" after being asked to confirm).
 
@@ -87,15 +87,43 @@ Architecture AD-1…AD-12 approved by the owner on 2026-12-03 ("start Phase 3" a
 - [x] Coupons UI deferred (schema exists; checkout has no coupon field yet)
 - [x] Live on owner's PC: /admin opened, product created → file uploaded → published (in shop) → archived (gone from shop)
 
+### Phase 8 (2026-12-04)
+- [x] `npm run cf:setup`: D1 preset-store-db (1756415d-…), R2 preset-slips / preset-products / preset-media, migrations 0001–0006 remote.
+      wrangler.jsonc keeps `preview_database_id` = 0000… so local dev keeps its own database.
+- [x] wrangler.jsonc = production vars; `.dev.vars` overrides APP_ENV / TURNSTILE_SITE_KEY / SITE_URL locally
+- [x] Turnstile widget "Preset Store checkout" (hostname taggerth.com); secret set via `wrangler secret put` by the owner
+- [x] `npm run deploy`: build + deploy + secrets (private/production-secrets.json, gitignored) + first-time copy of KBZPay
+      name/QR, Telegram group and approvers + Telegram webhook (once the live address answers)
+- [x] taggerth.com moved to Cloudflare (Free): 5 Google MX + verification TXT checked one by one; SPF added
+      (`v=spf1 include:_spf.google.com ~all`); Namecheap nameservers → denver/emely.ns.cloudflare.com; zone active same hour
+- [x] Worker custom domain preset.taggerth.com (HTTPS automatic)
+- [x] Zero Trust Free (team dry-mud-57fd.cloudflareaccess.com); Access app "preset" on preset.taggerth.com/admin,
+      policy "Store admins" = hello@taggerth.com (one-time PIN). Admin API moved to /admin/api/* so one rule covers it;
+      the Worker still verifies the Access JWT (AUD 343de855…)
+- [x] Apps Script "Preset Store mailer" in hello@taggerth.com: WORKER_URL + MAIL_HMAC_SECRET script properties,
+      testConnection OK (quota 100/day), trigger pollOutbox every minute
+- [x] Email delivery fix (2026-12-04 18:00): Gmail rejected every MailApp message ("Message rejected", seen in Admin →
+      Email log search) while normal Gmail sends were delivered → Apps Script now sends with GmailApp (scope
+      https://mail.google.com/); optional Script Property MAIL_FROM for an alias. DKIM (google._domainkey, 2048-bit)
+      added in Cloudflare and "Authenticating email with DKIM" is on. Verified: download email delivered to thetmin64@gmail.com
+- [x] Phase 9 first real purchase: PS-000001, 5,000 MMK real KBZPay → Telegram approve → email in Inbox (not spam) → file downloaded by the owner ✅ — store is launch-ready
+- [x] telegram:poll / telegram:setup refuse to run while the bot is connected to the live site (protects approvals)
+- [x] Verified live: health=production, KBZPay name+QR, real Turnstile key, /admin → Access login, /api/admin 401,
+      webhook without secret 401
+
 ## Pending
 
 - [x] Owner ran install + db:reset + dev on Windows; Claude verified via the desktop browser pane: /api/health ok, 8 products, quote 49,000 Ks, 0 console errors
 - [x] Pushed to GitHub (c711f3a Phase 3, bfbe688 db:reset without Y/n prompt)
 - [x] Phase 5 + 6 pushed
-- [ ] Owner: commit + push Phase 7
+- [x] Phase 7 + 8 pushed
+- [ ] Owner: log in at /admin, add real products + files; small real KBZPay test purchases (Phase 9)
+- [ ] Add partner's Google email to the Access policy "Store admins" + dashboard Settings → Admins
+- [ ] store@taggerth.com alias (Admin → user → alternate email; Gmail Send mail as; Script Property MAIL_FROM)
+- [ ] DMARC record; consider domain auto-renew (off, expires 2027-10-12)
 - [ ] Partner: join the Telegram group, send /register, owner reruns `npm run telegram:setup`
 - [ ] Owner: Cloudflare billing notification (guided) — account + payment method added 2026-12-03 by the owner
-- [ ] Phase 8: Telegram webhook (setWebhook with secret_token) + TELEGRAM_* secrets, real Turnstile site key/secret, R2 buckets + slip lifecycle rule (retention, open question 7), `IP_HASH_SALT` secret
+- [ ] R2 slip lifecycle rule (delete slips after the retention period — open question 7)
 - [ ] Owner: brand inputs (store name, logo) — still "Preset Store"
 - [ ] Partners: real products/prices/texts; Burmese wording review; legal drafts review
 
@@ -192,6 +220,5 @@ Phase 3:
 
 ## Next recommended actions
 
-1. Owner: push Phase 7; `npx wrangler login`.
-2. Phase 8: create D1 + R2 on Cloudflare, secrets, deploy, Cloudflare Access app for /admin + /api/admin (Google login,
-   allow hello@taggerth.com + partner), Apps Script in hello@taggerth.com, Telegram webhook, DNS (with approval).
+1. Phase 9: log in to https://preset.taggerth.com/admin (code to hello@taggerth.com), add one real product, buy it with a small real KBZPay payment, approve in Telegram, confirm the email + download.
+2. After launch: coupons UI, partner report details, DKIM/DMARC.
