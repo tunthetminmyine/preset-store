@@ -2,8 +2,6 @@ import { useI18n } from '../lib/i18n';
 
 export type InfoPageKey = 'about' | 'howToBuy' | 'faq' | 'terms' | 'privacy' | 'refund' | 'contact';
 
-const legal: InfoPageKey[] = ['terms', 'privacy', 'refund'];
-
 export function InfoPage({ page }: { page: InfoPageKey }) {
   const { t, tr } = useI18n();
   const title = t(`pages.${page}.title`);
@@ -11,7 +9,6 @@ export function InfoPage({ page }: { page: InfoPageKey }) {
   return (
     <article className="mx-auto max-w-2xl px-5 pt-14">
       <h1 className="font-display text-4xl text-paper sm:text-5xl">{title}</h1>
-      {legal.includes(page) && <p className="mt-4 rounded-xl bg-amber/10 p-3 text-xs text-amber">{t('common.draftNotice')}</p>}
 
       {page === 'faq' ? (
         <div className="mt-10 divide-y divide-line border-y border-line">

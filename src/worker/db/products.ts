@@ -27,6 +27,7 @@ interface TranslationRow {
 interface MediaRow {
   product_id: string;
   url: string;
+  before_url: string | null;
 }
 
 function parseJsonArray(text: string): string[] {
@@ -50,7 +51,7 @@ export async function listActiveProducts(db: D1Database): Promise<Product[]> {
          FROM product_translations t JOIN products p ON p.id = t.product_id WHERE p.status = 'active'`,
     ),
     db.prepare(
-      `SELECT m.product_id, m.url FROM product_media m JOIN products p ON p.id = m.product_id
+      `SELECT m.product_id, m.url, m.before_url FROM product_media m JOIN products p ON p.id = m.product_id
         WHERE p.status = 'active' AND m.kind = 'image' ORDER BY m.sort_order`,
     ),
   ]);
@@ -62,8 +63,10 @@ export async function listActiveProducts(db: D1Database): Promise<Product[]> {
     tr.set(row.product_id, entry);
   }
   const images = new Map<string, string[]>();
+  const befores = new Map<string, (string | null)[]>();
   for (const row of (media?.results ?? []) as MediaRow[]) {
     images.set(row.product_id, [...(images.get(row.product_id) ?? []), row.url]);
+    befores.set(row.product_id, [...(befores.get(row.product_id) ?? []), row.before_url ?? null]);
   }
 
   return ((products?.results ?? []) as ProductRow[]).flatMap((p): Product[] => {
@@ -89,6 +92,7 @@ export async function listActiveProducts(db: D1Database): Promise<Product[]> {
         priceMmk: p.price_mmk,
         ...(p.sale_price_mmk !== null ? { salePriceMmk: p.sale_price_mmk } : {}),
         images: images.get(p.id) ?? [],
+        beforeImages: befores.get(p.id) ?? [],
         accent: p.accent,
         isBundle: p.is_bundle === 1,
         featured: p.featured === 1,

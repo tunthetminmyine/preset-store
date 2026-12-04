@@ -36,8 +36,12 @@ export function CartPage() {
           <ul className="divide-y divide-line border-y border-line">
             {products.map((p) => (
               <li key={p.id} className="flex gap-4 py-5">
-                <Link to={`/products/${p.slug}`} className="h-20 w-28 shrink-0 overflow-hidden rounded-xl">
-                  <img src={p.images[0]} alt="" className="h-full w-full object-cover" />
+                <Link
+                  to={`/products/${p.slug}`}
+                  className="h-20 w-28 shrink-0 overflow-hidden rounded-xl"
+                  style={p.images[0] ? undefined : { background: `radial-gradient(120% 90% at 30% 20%, ${p.accent}55, transparent 60%), #15130f` }}
+                >
+                  {p.images[0] && <img src={p.images[0]} alt="" className="h-full w-full object-cover" />}
                 </Link>
                 <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 sm:flex-row sm:items-start">
                   <div className="min-w-0">

@@ -46,7 +46,8 @@ describe('catalogue API', () => {
     expect(dusk.name).toEqual({ en: 'Yangon Dusk', my: 'ရန်ကုန် ညနေခင်း' });
     expect(dusk.priceMmk).toBe(25000);
     expect(dusk.salePriceMmk).toBe(19000);
-    expect(dusk.images).toHaveLength(2);
+    expect(dusk.images).toEqual([]); // sample products have no fake images any more
+    expect(dusk.beforeImages).toEqual([]);
     expect(dusk.includes[0]).toEqual({ en: '12 Lightroom presets (.xmp)', my: 'Lightroom preset ၁၂ ခု (.xmp)' });
     expect(dusk.isSample).toBe(true);
     // products without a sale price must not get one

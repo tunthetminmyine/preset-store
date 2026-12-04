@@ -112,7 +112,7 @@ export interface AdminProduct {
   updatedAt: string;
   en: Translation | null;
   my: Translation | null;
-  images: { id: string; url: string; uploaded: boolean }[];
+  images: { id: string; url: string; beforeUrl: string | null; uploaded: boolean }[];
   files: { id: string; fileName: string; sizeBytes: number; createdAt: string }[];
   bundleItems: string[];
   sold: number;
@@ -188,6 +188,12 @@ export const admin = {
     return req<{ id: string; url: string }>(`/products/${enc(id)}/images`, { method: 'POST', form });
   },
   removeImage: (id: string, mediaId: string) => req<{ removed: boolean }>(`/products/${enc(id)}/images/${enc(mediaId)}`, { method: 'DELETE' }),
+  uploadBefore: (id: string, mediaId: string, file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return req<{ beforeUrl: string }>(`/products/${enc(id)}/images/${enc(mediaId)}/before`, { method: 'POST', form });
+  },
+  removeBefore: (id: string, mediaId: string) => req<{ removed: boolean }>(`/products/${enc(id)}/images/${enc(mediaId)}/before`, { method: 'DELETE' }),
   coverImage: (id: string, mediaId: string) => req<{ cover: string }>(`/products/${enc(id)}/images/${enc(mediaId)}/cover`, { method: 'POST' }),
   settings: () => req<Settings>('/settings'),
   saveSettings: (s: { kbzpayAccountName: string; kbzpayPhone: string; downloadLinkDays: number; downloadMaxPerFile: number }) =>

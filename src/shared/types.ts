@@ -26,8 +26,10 @@ export interface Product {
   /** Integer MMK. Display only — the server recomputes prices at checkout. */
   priceMmk: number;
   salePriceMmk?: number;
-  /** Placeholder images for Phase 2; R2 media URLs from Phase 3. */
+  /** Preview images ("after" = graded), first one is the cover. */
   images: string[];
+  /** Real "before" (ungraded) image for each entry of `images`, or null. Never faked. */
+  beforeImages: (string | null)[];
   /** CSS colour used as the product's accent. */
   accent: string;
   isBundle: boolean;

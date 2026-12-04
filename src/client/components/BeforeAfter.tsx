@@ -4,8 +4,8 @@ import { useI18n } from '../lib/i18n';
 interface Props {
   src: string;
   alt: string;
-  /** Real "before" image when available; otherwise the "after" image is shown with a flat, ungraded filter. */
-  beforeSrc?: string;
+  /** The real ungraded "before" photo. Only use this component when one exists — the shop never fakes a before. */
+  beforeSrc: string;
   className?: string;
 }
 
@@ -18,11 +18,11 @@ export function BeforeAfter({ src, alt, beforeSrc, className = '' }: Props) {
     <div className={`relative overflow-hidden rounded-2xl bg-ink-2 select-none ${className}`}>
       {/* Before (full width, underneath) */}
       <img
-        src={beforeSrc ?? src}
+        src={beforeSrc}
         alt=""
         aria-hidden="true"
         draggable={false}
-        className={`block h-full w-full object-cover ${beforeSrc ? '' : 'ungraded'}`}
+        className="block h-full w-full object-cover"
       />
       {/* After (clipped from the left) */}
       <img

@@ -304,14 +304,35 @@ export function ProductEditPage({ id }: { id: string | null }) {
                 <div key={img.id} className="group relative overflow-hidden rounded-xl border border-line">
                   <img src={img.url} alt="" className="aspect-[4/5] w-full object-cover" />
                   {i === 0 && <span className="absolute left-1 top-1 rounded bg-ink/80 px-1.5 text-[10px]">cover</span>}
+                  {img.beforeUrl && (
+                    <img src={img.beforeUrl} alt="" title="Before image" className="absolute right-1 top-1 h-8 w-8 rounded border border-paper/60 object-cover" />
+                  )}
                   {!readOnly && (
-                    <div className="absolute inset-x-0 bottom-0 flex justify-between gap-1 bg-ink/80 p-1 opacity-0 transition group-hover:opacity-100">
+                    <div className="absolute inset-x-0 bottom-0 flex flex-wrap justify-between gap-x-2 bg-ink/85 p-1">
                       {i > 0 ? (
                         <button type="button" className="text-[11px] hover:text-amber" onClick={() => files.run(() => admin.coverImage(product.id, img.id)).then(() => all.reload())}>
                           Make cover
                         </button>
                       ) : (
                         <span />
+                      )}
+                      <label className="cursor-pointer text-[11px] hover:text-amber" title="Upload the ungraded original for the before/after slider">
+                        {img.beforeUrl ? 'Change before' : '+ Before'}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="sr-only"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            e.target.value = '';
+                            if (f) void files.run(() => admin.uploadBefore(product.id, img.id, f), 'Before image saved.').then(() => all.reload());
+                          }}
+                        />
+                      </label>
+                      {img.beforeUrl && (
+                        <button type="button" className="text-[11px] text-mute hover:text-danger" onClick={() => files.run(() => admin.removeBefore(product.id, img.id)).then(() => all.reload())}>
+                          − Before
+                        </button>
                       )}
                       <button type="button" className="text-[11px] text-danger" onClick={() => confirm('Remove this image?') && files.run(() => admin.removeImage(product.id, img.id)).then(() => all.reload())}>
                         Remove
@@ -327,7 +348,10 @@ export function ProductEditPage({ id }: { id: string | null }) {
                 <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={upload('image')} />
               </label>
             )}
-            <p className="mt-2 text-xs text-dim">JPG / PNG / WebP, under 5 MB (about 2000 px wide is plenty). Public.</p>
+            <p className="mt-2 text-xs text-dim">
+              JPG / PNG / WebP, under 5 MB (about 2000 px wide is plenty). Public. Upload the <b>graded</b> photo here, then “+ Before” with the
+              ungraded original of the same photo — the shop then shows a real before/after slider. Without a before image the shop shows the photo only.
+            </p>
           </Card>
         </div>
       )}

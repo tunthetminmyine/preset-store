@@ -147,7 +147,7 @@ async function listAdminProducts(db: D1Database) {
          FROM products ORDER BY CASE status WHEN 'active' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END, sort_order, created_at`,
     ),
     db.prepare(`SELECT product_id, lang, name, tagline, description, compatibility, includes_json FROM product_translations`),
-    db.prepare(`SELECT id, product_id, url, r2_key, sort_order FROM product_media WHERE kind = 'image' ORDER BY sort_order`),
+    db.prepare(`SELECT id, product_id, url, r2_key, before_url, sort_order FROM product_media WHERE kind = 'image' ORDER BY sort_order`),
     db.prepare(`SELECT id, product_id, file_name, size_bytes, created_at FROM product_files WHERE removed_at IS NULL ORDER BY created_at`),
     db.prepare(`SELECT bundle_id, product_id FROM bundle_items`),
     db.prepare(
@@ -179,7 +179,7 @@ async function listAdminProducts(db: D1Database) {
       updatedAt: p.updated_at,
       en: tr((translations?.results as T[]).find((t) => t.product_id === id && t.lang === 'en')),
       my: tr((translations?.results as T[]).find((t) => t.product_id === id && t.lang === 'my')),
-      images: all(media).filter((m) => m.product_id === id).map((m) => ({ id: m.id, url: m.url, uploaded: !!m.r2_key })),
+      images: all(media).filter((m) => m.product_id === id).map((m) => ({ id: m.id, url: m.url, beforeUrl: (m.before_url as string | null) ?? null, uploaded: !!m.r2_key })),
       files: all(files).filter((f) => f.product_id === id).map((f) => ({ id: f.id, fileName: f.file_name, sizeBytes: f.size_bytes, createdAt: f.created_at })),
       bundleItems: all(bundles).filter((b) => b.bundle_id === id).map((b) => b.product_id as string),
       sold: (sale?.sold as number) ?? 0,
@@ -505,13 +505,14 @@ export function createAdminApp(deps: { accessFetch?: Fetcher } = {}) {
 
   app.delete('/products/:id/images/:mediaId', async (c) => {
     const { id, mediaId } = c.req.param();
-    const row = await c.env.DB.prepare(`SELECT r2_key FROM product_media WHERE id = ? AND product_id = ?`).bind(mediaId, id).first<{ r2_key: string | null }>();
+    const row = await c.env.DB.prepare(`SELECT r2_key, before_url FROM product_media WHERE id = ? AND product_id = ?`).bind(mediaId, id).first<{ r2_key: string | null; before_url: string | null }>();
     if (!row) return fail(c, 404, 'NOT_FOUND', 'Image not found.');
     await c.env.DB.batch([
       c.env.DB.prepare(`DELETE FROM product_media WHERE id = ?`).bind(mediaId),
       audit(c.env.DB, c.get('admin'), 'product.image_removed', 'product', id, {}),
     ]);
     if (row.r2_key) await c.env.MEDIA.delete(row.r2_key);
+    if (row.before_url?.startsWith('/media/')) await c.env.MEDIA.delete(row.before_url.slice('/media/'.length));
     return ok(c, { removed: true });
   });
 
@@ -523,6 +524,37 @@ export function createAdminApp(deps: { accessFetch?: Fetcher } = {}) {
       .run();
     if (res.meta.changes !== 1) return fail(c, 404, 'NOT_FOUND', 'Image not found.');
     return ok(c, { cover: mediaId });
+  });
+
+  /** Upload the real "before" (ungraded) version of a preview image — powers the before/after slider. */
+  app.post('/products/:id/images/:mediaId/before', async (c) => {
+    const { id, mediaId } = c.req.param();
+    const row = await c.env.DB.prepare(`SELECT before_url, size_bytes FROM product_media WHERE id = ? AND product_id = ?`).bind(mediaId, id).first<{ before_url: string | null; size_bytes: number }>();
+    if (!row) return fail(c, 404, 'NOT_FOUND', 'Image not found.');
+    const form = await c.req.formData().catch(() => null);
+    const file = form?.get('file');
+    if (!(file instanceof File) || file.size === 0) return fail(c, 400, 'VALIDATION', 'Choose an image.');
+    if (file.size > MAX_IMAGE_BYTES) return fail(c, 413, 'TOO_LARGE', 'Image is larger than 5 MB. Export it smaller (e.g. 2000 px JPG).');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const type = sniffImage(bytes);
+    if (!type) return fail(c, 400, 'VALIDATION', 'Use a JPG, PNG or WebP image.');
+    const key = `products/${id}/${newId('pmb')}.${IMAGE_EXT[type]}`;
+    await c.env.MEDIA.put(key, bytes, { httpMetadata: { contentType: type } });
+    await c.env.DB.batch([
+      c.env.DB.prepare(`UPDATE product_media SET before_url = ?, size_bytes = size_bytes + ? WHERE id = ?`).bind(`/media/${key}`, bytes.byteLength, mediaId),
+      audit(c.env.DB, c.get('admin'), 'product.before_added', 'product', id, {}),
+    ]);
+    if (row.before_url?.startsWith('/media/')) await c.env.MEDIA.delete(row.before_url.slice('/media/'.length));
+    return ok(c, { beforeUrl: `/media/${key}` }, 201);
+  });
+
+  app.delete('/products/:id/images/:mediaId/before', async (c) => {
+    const { id, mediaId } = c.req.param();
+    const row = await c.env.DB.prepare(`SELECT before_url FROM product_media WHERE id = ? AND product_id = ?`).bind(mediaId, id).first<{ before_url: string | null }>();
+    if (!row?.before_url) return fail(c, 404, 'NOT_FOUND', 'No before image.');
+    await c.env.DB.prepare(`UPDATE product_media SET before_url = NULL WHERE id = ?`).bind(mediaId).run();
+    if (row.before_url.startsWith('/media/')) await c.env.MEDIA.delete(row.before_url.slice('/media/'.length));
+    return ok(c, { removed: true });
   });
 
   // ── Settings ──

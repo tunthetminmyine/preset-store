@@ -36,7 +36,13 @@ export function ProductPage({ slug }: { slug: string }) {
       <section className="mx-auto grid max-w-6xl gap-10 px-5 pt-10 lg:grid-cols-[1.35fr_1fr] lg:gap-14">
         {/* Media */}
         <div>
-          <BeforeAfter key={product.images[active]} src={product.images[active]!} alt={l(product.name)} className="aspect-[3/2]" />
+          {product.images[active] && product.beforeImages?.[active] ? (
+            <BeforeAfter key={product.images[active]} src={product.images[active]} beforeSrc={product.beforeImages[active]!} alt={l(product.name)} className="aspect-[3/2]" />
+          ) : product.images[active] ? (
+            <img src={product.images[active]} alt={l(product.name)} className="aspect-[3/2] w-full rounded-2xl bg-ink-2 object-cover" />
+          ) : (
+            <div className="aspect-[3/2] w-full rounded-2xl" style={{ background: `radial-gradient(120% 90% at 30% 20%, ${product.accent}55, transparent 60%), #15130f` }} aria-hidden="true" />
+          )}
           <div className="mt-3 flex items-center justify-between gap-3">
             <div className="flex gap-2">
               {product.images.map((src, i) => (
@@ -52,7 +58,7 @@ export function ProductPage({ slug }: { slug: string }) {
                 </button>
               ))}
             </div>
-            <p className="text-right text-xs text-dim">{t('product.sampleImage')}</p>
+            {product.beforeImages?.[active] && <p className="text-right text-xs text-dim">{t('product.dragHint')}</p>}
           </div>
         </div>
 

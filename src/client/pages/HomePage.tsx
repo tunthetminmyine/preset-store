@@ -6,9 +6,14 @@ import { useI18n } from '../lib/i18n';
 import { Link } from '../lib/router';
 
 export function HomePage() {
-  const { t, tr } = useI18n();
+  const { t, tr, l } = useI18n();
   const { products } = useProducts();
   const featured = products.filter((p) => p.featured).slice(0, 4);
+  // Hero: a real before/after if any product has one, otherwise a real product photo, otherwise nothing.
+  const ordered = [...featured, ...products];
+  const heroBA = ordered.find((p) => p.images[0] && p.beforeImages?.[0]);
+  const heroImg = heroBA ?? ordered.find((p) => p.images[0]);
+  const coverOf = (platform: 'lightroom' | 'resolve') => products.find((p) => p.platform === platform && p.images[0])?.images[0];
   const steps = tr<{ title: string; body: string }[]>('home.steps');
   const trust = tr<string[]>('home.trust');
 
@@ -39,12 +44,21 @@ export function HomePage() {
             ))}
           </ul>
         </div>
-        <div>
-          <BeforeAfter src="/samples/teal-orange-1.svg" alt="Teal & Orange Cinema" className="aspect-[4/3] shadow-2xl shadow-black/50" />
-          <p className="mt-3 text-center text-xs text-dim">
-            {t('product.dragHint')} · {t('product.sampleImage')}
-          </p>
-        </div>
+        {heroImg && (
+          <div>
+            {heroBA ? (
+              <BeforeAfter src={heroBA.images[0]!} beforeSrc={heroBA.beforeImages[0]!} alt={l(heroBA.name)} className="aspect-[4/3] shadow-2xl shadow-black/50" />
+            ) : (
+              <img src={heroImg.images[0]} alt={l(heroImg.name)} className="aspect-[4/3] w-full rounded-2xl object-cover shadow-2xl shadow-black/50" />
+            )}
+            <p className="mt-3 text-center text-xs text-dim">
+              <Link to={`/products/${heroImg.slug}`} className="hover:text-paper">
+                {l(heroImg.name)}
+              </Link>
+              {heroBA && <> · {t('product.dragHint')}</>}
+            </p>
+          </div>
+        )}
       </section>
 
       {/* Featured */}
@@ -69,11 +83,15 @@ export function HomePage() {
         <h2 className="font-display text-3xl text-paper sm:text-4xl">{t('home.collections')}</h2>
         <div className="mt-8 grid gap-5 md:grid-cols-2">
           {[
-            { to: '/shop/lightroom', img: '/samples/golden-2.svg', title: t('home.lightroomTitle'), body: t('home.lightroomBody'), dot: 'bg-amber' },
-            { to: '/shop/resolve', img: '/samples/night-city-1.svg', title: t('home.resolveTitle'), body: t('home.resolveBody'), dot: 'bg-teal' },
+            { to: '/shop/lightroom', img: coverOf('lightroom'), tint: '#e8a756', title: t('home.lightroomTitle'), body: t('home.lightroomBody'), dot: 'bg-amber' },
+            { to: '/shop/resolve', img: coverOf('resolve'), tint: '#3fb6a8', title: t('home.resolveTitle'), body: t('home.resolveBody'), dot: 'bg-teal' },
           ].map((c) => (
             <Link key={c.to} to={c.to} className="group relative block aspect-[16/10] overflow-hidden rounded-3xl">
-              <img src={c.img} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              {c.img ? (
+                <img src={c.img} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              ) : (
+                <div className="absolute inset-0" style={{ background: `radial-gradient(110% 90% at 75% 15%, ${c.tint}40, transparent 60%), #15130f` }} aria-hidden="true" />
+              )}
               <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/40 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-7">
                 <span className={`mb-3 block h-1.5 w-8 rounded-full ${c.dot}`} aria-hidden="true" />

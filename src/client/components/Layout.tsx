@@ -176,10 +176,8 @@ function Footer() {
 }
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { t } = useI18n();
   return (
     <div className="grain flex min-h-dvh flex-col">
-      <div className="bg-amber/10 px-5 py-2 text-center text-xs text-amber">{t('common.previewBanner')}</div>
       <Header />
       <main className="flex-1">{children}</main>
       <Footer />

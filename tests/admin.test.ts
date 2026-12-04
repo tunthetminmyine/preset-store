@@ -293,6 +293,25 @@ describe('products', () => {
     expect((await send(new Request('http://localhost/media/kbzpay/../secret'))).status).toBe(404);
   });
 
+  it('real before images: upload, shown in the shop, never faked', async () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 1]);
+    const list = await json<{ products: { id: string; images: { id: string; beforeUrl: string | null }[] }[] }>(await api('/products'));
+    const img = list.data.products.find((p) => p.id === id)!.images[0]!;
+    expect(img.beforeUrl).toBeNull();
+    const shop1 = await json<{ products: { slug: string; beforeImages: (string | null)[] }[] }>(await send(new Request('http://localhost/api/products')));
+    expect(shop1.data.products.find((p) => p.slug === 'street-tones')?.beforeImages).toEqual([null]);
+    const form = new FormData();
+    form.append('file', new File([png], 'before.png'));
+    const up = await api(`/products/${id}/images/${img.id}/before`, { method: 'POST', form });
+    expect(up.status).toBe(201);
+    const { beforeUrl } = (await json<{ beforeUrl: string }>(up)).data;
+    expect((await send(new Request(`http://localhost${beforeUrl}`))).status).toBe(200);
+    const shop2 = await json<{ products: { slug: string; beforeImages: (string | null)[] }[] }>(await send(new Request('http://localhost/api/products')));
+    expect(shop2.data.products.find((p) => p.slug === 'street-tones')?.beforeImages).toEqual([beforeUrl]);
+    expect((await api(`/products/${id}/images/${img.id}/before`, { method: 'DELETE' })).status).toBe(200);
+    expect((await send(new Request(`http://localhost${beforeUrl}`))).status).toBe(404);
+  });
+
   it('safeFileName strips paths and odd characters', () => {
     expect(safeFileName('C:\\Users\\x\\Dusk "v2".zip')).toBe('Dusk _v2_.zip');
     expect(safeFileName('..')).toBe('file');
