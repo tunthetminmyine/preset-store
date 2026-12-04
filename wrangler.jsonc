@@ -36,5 +36,7 @@
     "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
     "PUBLIC_HOSTNAME": "preset.taggerth.com"
   },
+  // Every 5 minutes: retry Telegram messages that failed, tidy old rate-limit rows. Free on the Workers Free plan.
+  "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": true }
 }

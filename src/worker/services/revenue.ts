@@ -65,9 +65,14 @@ export function buildRevenueRecords(items: RevenueItem[]): RevenueRecord[] {
 
 /**
  * Statements that write revenue records for an order. Meant to run inside the same DB.batch
- * as the payment approval (Phase 5). UNIQUE(order_item_id, partner_id) + "OR IGNORE" make it safe to repeat.
+ * as the payment approval (services/decisions.ts). UNIQUE(order_item_id, partner_id) + "OR IGNORE" make it safe to repeat.
  */
-export async function revenueStatements(db: D1Database, orderId: string): Promise<D1PreparedStatement[]> {
+export async function revenueStatements(
+  db: D1Database,
+  orderId: string,
+  /** If given, rows are only written when this decision won (see payments.decision_id). */
+  decisionId?: string,
+): Promise<D1PreparedStatement[]> {
   const { results } = await db
     .prepare(
       `SELECT oi.id AS order_item_id, oi.owner_partner_id, oi.net_mmk, r.id AS rule_id, r.owner_share_pct, o.is_sample
@@ -83,12 +88,19 @@ export async function revenueStatements(db: D1Database, orderId: string): Promis
   return buildRevenueRecords(
     results.map((r) => ({ orderItemId: r.order_item_id, ownerPartnerId: r.owner_partner_id, netMmk: r.net_mmk, ruleId: r.rule_id, ownerSharePct: r.owner_share_pct })),
   ).map((rec) =>
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO revenue_records (id, order_id, order_item_id, partner_id, amount_mmk, rule_id, is_sample)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .bind(newId('rev'), orderId, rec.orderItemId, rec.partnerId, rec.amountMmk, rec.ruleId, isSample),
+    decisionId
+      ? db
+          .prepare(
+            `INSERT OR IGNORE INTO revenue_records (id, order_id, order_item_id, partner_id, amount_mmk, rule_id, is_sample)
+             SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM payments WHERE order_id = ? AND decision_id = ? AND status = 'approved')`,
+          )
+          .bind(newId('rev'), orderId, rec.orderItemId, rec.partnerId, rec.amountMmk, rec.ruleId, isSample, orderId, decisionId)
+      : db
+          .prepare(
+            `INSERT OR IGNORE INTO revenue_records (id, order_id, order_item_id, partner_id, amount_mmk, rule_id, is_sample)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(newId('rev'), orderId, rec.orderItemId, rec.partnerId, rec.amountMmk, rec.ruleId, isSample),
   );
 }
 

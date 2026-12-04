@@ -4,17 +4,32 @@ import { z } from 'zod';
 import { SLIP_MAX_BYTES } from '../shared/validation';
 import { listActiveProducts } from './db/products';
 import { ApiError, fail, ok } from './lib/http';
+import { safeEqual } from './lib/telegram';
+import type { Fetcher } from './lib/telegram';
 import { verifyTurnstile } from './lib/turnstile';
 import type { TurnstileVerifier } from './lib/turnstile';
 import { handleCreateOrder } from './routes/orders';
 import { getPublicOrder } from './services/orders';
 import { quoteCart } from './services/quote';
+import { handleTelegramUpdate, processTelegramOutbox } from './services/telegram';
+import type { TgUpdate } from './services/telegram';
 
 export type AppEnv = { Bindings: Env };
 
 /** Things tests can replace (e.g. the Turnstile check, which would otherwise call Cloudflare). */
 export interface AppDeps {
   verifyTurnstile: TurnstileVerifier;
+  /** fetch used for Telegram calls (tests pass a fake). */
+  telegramFetch: Fetcher;
+}
+
+/** Background jobs, run every 5 minutes by the Cron Trigger (and right after each new order). */
+export async function runHousekeeping(env: Env, deps: Partial<AppDeps> = {}) {
+  const telegram = await processTelegramOutbox(env, deps.telegramFetch);
+  // Rate-limit rows older than a day are no longer needed.
+  const cutoff = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  await env.DB.prepare(`DELETE FROM rate_limits WHERE window_start < ?`).bind(cutoff).run();
+  return { telegram };
 }
 
 async function getSettings(db: D1Database, keys: string[]): Promise<Record<string, string>> {
@@ -92,7 +107,41 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     });
   });
 
-  app.post('/orders', (c) => handleCreateOrder(c, verify));
+  app.post('/orders', async (c) => {
+    const res = await handleCreateOrder(c, verify);
+    if (res.status === 201) {
+      // Post the new order to Telegram straight away (the cron retries if this fails).
+      const job = processTelegramOutbox(c.env, deps.telegramFetch).catch((e: unknown) => console.error('telegram', e));
+      try {
+        c.executionCtx.waitUntil(job);
+      } catch {
+        await job; // no execution context (some test setups)
+      }
+    }
+    return res;
+  });
+
+  /** Telegram calls this when someone taps a button or sends a command. */
+  app.post('/telegram/webhook', async (c) => {
+    const secret = c.env.TELEGRAM_WEBHOOK_SECRET ?? '';
+    const given = c.req.header('x-telegram-bot-api-secret-token') ?? '';
+    if (secret.length < 16 || !safeEqual(given, secret)) return fail(c, 401, 'UNAUTHORIZED', 'Unauthorized.');
+    const update = (await c.req.json().catch(() => null)) as TgUpdate | null;
+    if (!update || typeof update.update_id !== 'number') return fail(c, 400, 'BAD_REQUEST', 'Bad update.');
+    try {
+      await handleTelegramUpdate(c.env, update, deps.telegramFetch);
+    } catch (err) {
+      // Answer 200 anyway so Telegram doesn't resend the same tap again and again.
+      console.error('telegram webhook', err);
+    }
+    return ok(c, { received: true });
+  });
+
+  /** Local development only: run background jobs on demand (there is no cron on your PC). */
+  app.post('/dev/housekeeping', async (c) => {
+    if (c.env.APP_ENV !== 'development') return fail(c, 404, 'NOT_FOUND', 'Not found.');
+    return ok(c, await runHousekeeping(c.env, deps));
+  });
 
   app.get('/orders/:id', async (c) => {
     const id = c.req.param('id');
@@ -117,6 +166,9 @@ export function createApp(deps: Partial<AppDeps> = {}) {
 export function createHandler(deps: Partial<AppDeps> = {}): ExportedHandler<Env> {
   const app = createApp(deps);
   return {
+    async scheduled(_controller, env, ctx) {
+      ctx.waitUntil(runHousekeeping(env, deps).then((r) => console.log('housekeeping', JSON.stringify(r))));
+    },
     fetch(request, env, ctx) {
       const url = new URL(request.url);
       if (url.pathname.startsWith('/api/') || url.pathname === '/api') return app.fetch(request, env, ctx);
