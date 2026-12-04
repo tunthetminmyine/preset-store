@@ -1,5 +1,6 @@
 // Worker entry: the /api backend. Static files (the React site) are served by Cloudflare before this runs.
 import { Hono } from 'hono';
+import type { Context } from 'hono';
 import { z } from 'zod';
 import { SLIP_MAX_BYTES } from '../shared/validation';
 import { listActiveProducts } from './db/products';
@@ -8,7 +9,10 @@ import { safeEqual } from './lib/telegram';
 import type { Fetcher } from './lib/telegram';
 import { verifyTurnstile } from './lib/turnstile';
 import type { TurnstileVerifier } from './lib/turnstile';
+import { handleDownload } from './routes/download';
 import { handleCreateOrder } from './routes/orders';
+import { ackMailJobs, claimMailJobs, verifyMailRequest } from './services/mail';
+import type { AckItem } from './services/mail';
 import { getPublicOrder } from './services/orders';
 import { quoteCart } from './services/quote';
 import { handleTelegramUpdate, processTelegramOutbox } from './services/telegram';
@@ -28,7 +32,10 @@ export async function runHousekeeping(env: Env, deps: Partial<AppDeps> = {}) {
   const telegram = await processTelegramOutbox(env, deps.telegramFetch);
   // Rate-limit rows older than a day are no longer needed.
   const cutoff = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  await env.DB.prepare(`DELETE FROM rate_limits WHERE window_start < ?`).bind(cutoff).run();
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM rate_limits WHERE window_start < ?`).bind(cutoff),
+    env.DB.prepare(`DELETE FROM mail_nonces WHERE created_at < ?`).bind(cutoff),
+  ]);
   return { telegram };
 }
 
@@ -137,6 +144,47 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     return ok(c, { received: true });
   });
 
+  // ── Email: Apps Script pulls jobs and reports results (HMAC-signed, see services/mail.ts) ──
+  const mailAuth = async (c: Context<AppEnv>, body: string) =>
+    verifyMailRequest(c.env.DB, c.env.MAIL_HMAC_SECRET ?? '', {
+      method: c.req.method,
+      path: new URL(c.req.url).pathname,
+      timestamp: c.req.header('x-timestamp') ?? null,
+      nonce: c.req.header('x-nonce') ?? null,
+      signature: c.req.header('x-signature') ?? null,
+      body,
+    });
+
+  app.post('/mail/claim', async (c) => {
+    const body = await c.req.text();
+    const auth = await mailAuth(c, body);
+    if (!auth.ok) {
+      console.warn('mail auth failed:', auth.reason);
+      return fail(c, 401, 'UNAUTHORIZED', 'Unauthorized.');
+    }
+    const parsed = z.object({ limit: z.number().int().min(1).max(20).default(10) }).safeParse(JSON.parse(body || '{}'));
+    if (!parsed.success) return fail(c, 400, 'BAD_REQUEST', 'Bad request.');
+    return ok(c, { jobs: await claimMailJobs(c.env, parsed.data.limit) });
+  });
+
+  /** Apps Script "Test connection" button: checks the URL + shared secret without touching any email. */
+  app.post('/mail/ping', async (c) => {
+    const auth = await mailAuth(c, await c.req.text());
+    if (!auth.ok) return fail(c, 401, 'UNAUTHORIZED', `Unauthorized (${auth.reason}).`);
+    return ok(c, { pong: true });
+  });
+
+  app.post('/mail/ack', async (c) => {
+    const body = await c.req.text();
+    const auth = await mailAuth(c, body);
+    if (!auth.ok) return fail(c, 401, 'UNAUTHORIZED', 'Unauthorized.');
+    const parsed = z
+      .object({ results: z.array(z.object({ id: z.string().max(64), status: z.enum(['sent', 'failed']), error: z.string().max(1000).optional() })).max(50) })
+      .safeParse(JSON.parse(body || '{}'));
+    if (!parsed.success) return fail(c, 400, 'BAD_REQUEST', 'Bad request.');
+    return ok(c, await ackMailJobs(c.env, parsed.data.results as AckItem[]));
+  });
+
   /** Local development only: run background jobs on demand (there is no cron on your PC). */
   app.post('/dev/housekeeping', async (c) => {
     if (c.env.APP_ENV !== 'development') return fail(c, 404, 'NOT_FOUND', 'Not found.');
@@ -172,7 +220,12 @@ export function createHandler(deps: Partial<AppDeps> = {}): ExportedHandler<Env>
     fetch(request, env, ctx) {
       const url = new URL(request.url);
       if (url.pathname.startsWith('/api/') || url.pathname === '/api') return app.fetch(request, env, ctx);
-      // /download/* is handled in Phase 6. Anything else that reaches the Worker: 404.
+      if (url.pathname.startsWith('/download/')) {
+        return handleDownload(request, env, url).catch((err: unknown) => {
+          console.error('download error', err);
+          return new Response('Something went wrong. Please try again.', { status: 500 });
+        });
+      }
       return new Response('Not found', { status: 404 });
     },
   };

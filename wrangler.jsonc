@@ -34,7 +34,9 @@
     "APP_ENV": "development",
     // Cloudflare Turnstile TEST site key (always passes). The real key is set for production in Phase 8.
     "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
-    "PUBLIC_HOSTNAME": "preset.taggerth.com"
+    "PUBLIC_HOSTNAME": "preset.taggerth.com",
+    // Used to build links in emails. Production: https://preset.taggerth.com (Phase 8).
+    "SITE_URL": "http://localhost:5173"
   },
   // Every 5 minutes: retry Telegram messages that failed, tidy old rate-limit rows. Free on the Workers Free plan.
   "triggers": { "crons": ["*/5 * * * *"] },

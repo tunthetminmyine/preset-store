@@ -62,3 +62,14 @@ INSERT INTO bundle_items (bundle_id, product_id) VALUES ('p_dr_bundle', 'p_dr_ce
 INSERT INTO bundle_items (bundle_id, product_id) VALUES ('p_dr_bundle', 'p_dr_night') ON CONFLICT DO NOTHING;
 
 UPDATE settings SET value = 'Sample Account (preview)' WHERE key = 'kbzpay_account_name';
+
+-- Sample download files (tiny text files put into the local PRODUCTS bucket by scripts/reset-local-db.mjs)
+DELETE FROM product_files WHERE product_id IN (SELECT id FROM products WHERE is_sample = 1) AND id LIKE 'pf_sample_%' AND id NOT IN (SELECT file_id FROM download_events);
+INSERT INTO product_files (id, product_id, r2_key, file_name, size_bytes) VALUES ('pf_sample_p_lr_dusk', 'p_lr_dusk', 'samples/yangon-dusk-SAMPLE.txt', 'yangon-dusk-SAMPLE.txt', 200) ON CONFLICT(id) DO NOTHING;
+INSERT INTO product_files (id, product_id, r2_key, file_name, size_bytes) VALUES ('pf_sample_p_lr_monsoon', 'p_lr_monsoon', 'samples/monsoon-greens-SAMPLE.txt', 'monsoon-greens-SAMPLE.txt', 200) ON CONFLICT(id) DO NOTHING;
+INSERT INTO product_files (id, product_id, r2_key, file_name, size_bytes) VALUES ('pf_sample_p_lr_golden', 'p_lr_golden', 'samples/golden-portraits-SAMPLE.txt', 'golden-portraits-SAMPLE.txt', 200) ON CONFLICT(id) DO NOTHING;
+INSERT INTO product_files (id, product_id, r2_key, file_name, size_bytes) VALUES ('pf_sample_p_lr_bundle', 'p_lr_bundle', 'samples/lightroom-complete-SAMPLE.txt', 'lightroom-complete-SAMPLE.txt', 200) ON CONFLICT(id) DO NOTHING;
+INSERT INTO product_files (id, product_id, r2_key, file_name, size_bytes) VALUES ('pf_sample_p_dr_tealorange', 'p_dr_tealorange', 'samples/teal-orange-cinema-SAMPLE.txt', 'teal-orange-cinema-SAMPLE.txt', 200) ON CONFLICT(id) DO NOTHING;
+INSERT INTO product_files (id, product_id, r2_key, file_name, size_bytes) VALUES ('pf_sample_p_dr_celluloid', 'p_dr_celluloid', 'samples/celluloid-35-SAMPLE.txt', 'celluloid-35-SAMPLE.txt', 200) ON CONFLICT(id) DO NOTHING;
+INSERT INTO product_files (id, product_id, r2_key, file_name, size_bytes) VALUES ('pf_sample_p_dr_night', 'p_dr_night', 'samples/night-city-powergrades-SAMPLE.txt', 'night-city-powergrades-SAMPLE.txt', 200) ON CONFLICT(id) DO NOTHING;
+INSERT INTO product_files (id, product_id, r2_key, file_name, size_bytes) VALUES ('pf_sample_p_dr_bundle', 'p_dr_bundle', 'samples/resolve-complete-SAMPLE.txt', 'resolve-complete-SAMPLE.txt', 200) ON CONFLICT(id) DO NOTHING;

@@ -1,7 +1,7 @@
 {
   "name": "preset-store",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "description": "Preset store for preset.taggerth.com (Lightroom presets + DaVinci Resolve assets)",
   "scripts": {
@@ -16,7 +16,9 @@
     "db:reset": "node scripts/reset-local-db.mjs",
     "kbzpay": "node scripts/set-kbzpay.mjs",
     "telegram:setup": "node scripts/telegram-setup.mjs",
-    "telegram:poll": "node scripts/telegram-poll.mjs"
+    "telegram:poll": "node scripts/telegram-poll.mjs",
+    "files:sample": "node scripts/sample-files.mjs",
+    "mail:preview": "node scripts/mail-preview.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.0",
