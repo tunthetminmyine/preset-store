@@ -8,10 +8,7 @@ import { Link, useRouter } from '../lib/router';
 function Logo() {
   return (
     <Link to="/" className="flex items-center gap-2.5" aria-label={storeConfig.storeName}>
-      <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true">
-        <circle cx="26" cy="32" r="16" fill="var(--color-teal)" opacity="0.95" />
-        <circle cx="38" cy="32" r="16" fill="var(--color-amber)" opacity="0.85" style={{ mixBlendMode: 'screen' }} />
-      </svg>
+      <img src="/logo-mark.png" alt="" width="18" height="32" className="h-8 w-auto" />
       <span className="font-display text-xl tracking-tight text-paper">{storeConfig.storeName}</span>
     </Link>
   );

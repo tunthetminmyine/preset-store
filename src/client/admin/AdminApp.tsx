@@ -68,9 +68,12 @@ function Shell() {
       <div className="min-h-dvh md:flex">
         <aside className="border-b border-line bg-ink-2 md:sticky md:top-0 md:h-dvh md:w-56 md:shrink-0 md:border-r md:border-b-0">
           <div className="flex items-center justify-between px-5 py-4 md:block">
-            <Link to="/admin" className="block">
-              <span className="font-display text-xl">Preset Store</span>
+            <Link to="/admin" className="flex items-center gap-2.5">
+              <img src="/logo-mark.png" alt="" width="14" height="24" className="h-6 w-auto" />
+              <span>
+              <span className="block font-display text-xl">Preset Store</span>
               <span className="block text-xs text-mute">Dashboard</span>
+              </span>
             </Link>
             <a href="/" className="text-xs text-mute hover:text-paper md:mt-2 md:inline-block">View shop ↗</a>
           </div>
