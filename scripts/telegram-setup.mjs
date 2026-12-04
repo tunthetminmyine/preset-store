@@ -35,6 +35,14 @@ async function tg(method, body = {}) {
 
 const me = await tg('getMe');
 console.log(`Bot: @${me.username} (${me.first_name})`);
+// Never take the bot away from the live site: once production has a webhook, local relaying would break approvals.
+{
+  const info = await tg('getWebhookInfo');
+  if (info?.url && !process.argv.includes('--force')) {
+    console.error(`\n✋ The bot is connected to the live site (${info.url}).\n   Running this would disconnect it and live orders could not be approved.\n   Approve live orders in Telegram as usual; for local tests use the dashboard (/admin) instead.\n`);
+    process.exit(1);
+  }
+}
 await tg('deleteWebhook'); // getUpdates only works without a webhook
 const updates = await tg('getUpdates', { timeout: 0, allowed_updates: ['message'] });
 

@@ -6,22 +6,26 @@
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-11-28",
   "compatibility_flags": ["nodejs_compat"],
+  // The live address. Cloudflare creates the DNS record and HTTPS certificate automatically.
+  "routes": [{ "pattern": "preset.taggerth.com", "custom_domain": true }],
   "assets": {
     // Unknown paths load the React app (it shows its own 404 page).
     "not_found_handling": "single-page-application",
     // These paths always go to the Worker, even when a browser navigates to them.
-    "run_worker_first": ["/api/*", "/download/*", "/media/*"]
+    "run_worker_first": ["/api/*", "/admin/api/*", "/download/*", "/media/*"]
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "preset-store-db",
-      // Placeholder for local development. Replaced with the real ID in Phase 8 (after owner approval).
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // The real database on Cloudflare (created by `npm run cf:setup`).
+      "database_id": "1756415d-e96f-4727-95c7-8013a22317ca",
+      // Local development keeps using its own database (your test orders and settings).
+      "preview_database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
   ],
-  // Private file storage. Bucket names are created on Cloudflare in Phase 8; locally they are simulated.
+  // Private file storage (created by `npm run cf:setup`; simulated locally).
   "r2_buckets": [
     // Payment screenshots — private, deleted automatically after the retention period (lifecycle rule, Phase 8).
     { "binding": "SLIPS", "bucket_name": "preset-slips" },
@@ -30,16 +34,19 @@
     // Public previews and the KBZPay QR image.
     { "binding": "MEDIA", "bucket_name": "preset-media" }
   ],
+  // PRODUCTION values. Local development overrides APP_ENV, TURNSTILE_SITE_KEY and SITE_URL in .dev.vars
+  // (see .dev.vars.example). Secrets are never written here — `npm run deploy` uploads them.
   "vars": {
-    "APP_ENV": "development",
-    // Cloudflare Turnstile TEST site key (always passes). The real key is set for production in Phase 8.
-    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+    "APP_ENV": "production",
+    // Turnstile widget "Preset Store checkout" (hostname taggerth.com). Public by design.
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGfYS4R36lcU7zHb",
     "PUBLIC_HOSTNAME": "preset.taggerth.com",
-    // Used to build links in emails. Production: https://preset.taggerth.com (Phase 8).
-    "SITE_URL": "http://localhost:5173",
-    // Admin login (Cloudflare Access). Filled in Phase 8. Locally DEV_ADMIN_EMAIL is used instead.
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": "",
+    // Used to build links in emails.
+    "SITE_URL": "https://preset.taggerth.com",
+    // Admin login (Cloudflare Access): team domain + application AUD tag. Locally DEV_ADMIN_EMAIL is used instead.
+    // Access app "preset" protects preset.taggerth.com/admin (the dashboard AND its API at /admin/api).
+    "ACCESS_TEAM_DOMAIN": "dry-mud-57fd.cloudflareaccess.com",
+    "ACCESS_AUD": "343de855b1fd5de0845570583862747910cfc3a71e829fa73c77d1e5c370e0b0",
     "DEV_ADMIN_EMAIL": "hello@taggerth.com"
   },
   // Every 5 minutes: retry Telegram messages that failed, tidy old rate-limit rows. Free on the Workers Free plan.

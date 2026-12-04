@@ -246,6 +246,12 @@ export function createHandler(deps: Partial<AppDeps> = {}): ExportedHandler<Env>
       const url = new URL(request.url);
       if (url.pathname.startsWith('/api/') || url.pathname === '/api') return app.fetch(request, env, ctx);
       if (url.pathname.startsWith('/media/')) return serveMedia(request, env, url);
+      // The dashboard calls its API under /admin/api/… so ONE Cloudflare Access rule (path /admin) protects both.
+      if (url.pathname.startsWith('/admin/api/')) {
+        const inner = new URL(url);
+        inner.pathname = `/api/admin/${url.pathname.slice('/admin/api/'.length)}`;
+        return app.fetch(new Request(inner, request), env, ctx);
+      }
       if (url.pathname.startsWith('/download/')) {
         return handleDownload(request, env, url).catch((err: unknown) => {
           console.error('download error', err);

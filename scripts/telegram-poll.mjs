@@ -36,6 +36,14 @@ async function housekeeping() {
   }
 }
 
+// Never take the bot away from the live site: once production has a webhook, local relaying would break approvals.
+{
+  const info = await tg('getWebhookInfo');
+  if (info?.url && !process.argv.includes('--force')) {
+    console.error(`\n✋ The bot is connected to the live site (${info.url}).\n   Running this would disconnect it and live orders could not be approved.\n   Approve live orders in Telegram as usual; for local tests use the dashboard (/admin) instead.\n`);
+    process.exit(1);
+  }
+}
 await tg('deleteWebhook');
 console.log(`Relaying Telegram ⇄ ${site}  (Ctrl+C to stop)`);
 setInterval(housekeeping, 10_000);

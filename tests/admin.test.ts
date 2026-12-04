@@ -80,6 +80,16 @@ describe('login check', () => {
     expect(r.data.admin).toMatchObject({ role: 'owner', email: 'hello@taggerth.com' });
   });
 
+  it('also answers under /admin/api (one Access rule covers dashboard + API)', async () => {
+    const r = await send(new Request('http://localhost/admin/api/me'));
+    expect(r.status).toBe(200);
+    const o = await order();
+    const post = await send(new Request(`http://localhost/admin/api/orders/${o.id}/reject`, { method: 'POST', headers: { 'x-preset-admin': '1', 'content-type': 'application/json' }, body: JSON.stringify({ reason: 'oth' }) }));
+    expect(post.status).toBe(200);
+    const prod = { ...env, APP_ENV: 'production', ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD } as Env;
+    expect((await send(new Request('http://localhost/admin/api/me'), prod)).status).toBe(401);
+  });
+
   it('refuses emails that are not in admin_users', async () => {
     const res = await api('/me', { as: 'stranger@example.com' });
     expect(res.status).toBe(403);

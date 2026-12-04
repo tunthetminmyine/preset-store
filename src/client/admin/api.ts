@@ -21,7 +21,7 @@ async function req<T>(path: string, init: { method?: string; json?: unknown; for
   } else if (init.form) body = init.form;
   let res: Response;
   try {
-    res = await fetch(`/api/admin${path}`, { method, headers, body, credentials: 'same-origin' });
+    res = await fetch(`/admin/api${path}`, { method, headers, body, credentials: 'same-origin' });
   } catch {
     throw new AdminError('NETWORK', 'Network error — check your connection.', 0);
   }
@@ -166,7 +166,7 @@ export const admin = {
   orders: (p: { status?: string; q?: string; offset?: number }) =>
     req<{ orders: OrderRow[]; total: number }>(`/orders?status=${enc(p.status ?? '')}&q=${enc(p.q ?? '')}&offset=${p.offset ?? 0}&limit=50`),
   order: (id: string) => req<OrderDetail>(`/orders/${enc(id)}`),
-  slipUrl: (id: string) => `/api/admin/orders/${enc(id)}/slip`,
+  slipUrl: (id: string) => `/admin/api/orders/${enc(id)}/slip`,
   approve: (id: string) => req<{ status: string }>(`/orders/${enc(id)}/approve`, { method: 'POST' }),
   reject: (id: string, reason: string) => req<{ status: string }>(`/orders/${enc(id)}/reject`, { method: 'POST', json: { reason } }),
   changeEmail: (id: string, email: string) => req<{ email: string }>(`/orders/${enc(id)}/email`, { method: 'PUT', json: { email } }),
@@ -203,7 +203,7 @@ export const admin = {
   addAdmin: (a: Omit<AdminUserRow, 'id' | 'telegram'>) => req<{ id: string }>('/admins', { method: 'POST', json: a }),
   saveAdmin: (id: string, a: Omit<AdminUserRow, 'id' | 'telegram'>) => req<{ saved: boolean }>(`/admins/${enc(id)}`, { method: 'PUT', json: a }),
   report: (from: string, to: string, samples: boolean) => req<{ report: Report }>(`/reports?from=${from}&to=${to}&samples=${samples ? 1 : 0}`),
-  csvUrl: (from: string, to: string, samples: boolean) => `/api/admin/reports/orders.csv?from=${from}&to=${to}&samples=${samples ? 1 : 0}`,
+  csvUrl: (from: string, to: string, samples: boolean) => `/admin/api/reports/orders.csv?from=${from}&to=${to}&samples=${samples ? 1 : 0}`,
   addExpense: (e: Omit<Report['expenses'][number], 'id'>) => req<{ id: string }>('/expenses', { method: 'POST', json: e }),
   removeExpense: (id: string) => req<{ removed: boolean }>(`/expenses/${enc(id)}`, { method: 'DELETE' }),
 };
