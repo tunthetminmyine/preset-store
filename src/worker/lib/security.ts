@@ -52,7 +52,8 @@ export const STORAGE_LIMIT_BYTES = 8 * 1024 ** 3;
 export async function storedBytes(db: D1Database): Promise<number> {
   const row = await db
     .prepare(
-      `SELECT (SELECT COALESCE(SUM(slip_bytes), 0) FROM payments) + (SELECT COALESCE(SUM(size_bytes), 0) FROM product_files) AS total`,
+      `SELECT (SELECT COALESCE(SUM(slip_bytes), 0) FROM payments) + (SELECT COALESCE(SUM(size_bytes), 0) FROM product_files WHERE removed_at IS NULL)
+            + (SELECT COALESCE(SUM(size_bytes), 0) FROM product_media) AS total`,
     )
     .first<{ total: number }>();
   return row?.total ?? 0;

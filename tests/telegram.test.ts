@@ -39,7 +39,7 @@ beforeAll(async () => {
   env = { ...t.env, TELEGRAM_BOT_TOKEN: '123456789:AAHtestTOKENtestTOKENtestTOKENtest12', TELEGRAM_WEBHOOK_SECRET: SECRET } as Env;
   await env.DB.batch([
     env.DB.prepare(`UPDATE settings SET value = ? WHERE key = 'telegram_chat_id'`).bind(CHAT),
-    env.DB.prepare(`INSERT INTO admin_users (id, email, name, role, partner_id, telegram_user_id) VALUES ('adm_owner', 'o@x.test', 'Owner', 'owner', 'partner_resolve', ?)`).bind(OWNER_TG),
+    env.DB.prepare(`INSERT OR REPLACE INTO admin_users (id, email, name, role, partner_id, telegram_user_id) VALUES ('adm_owner', 'o@x.test', 'Owner', 'owner', 'partner_resolve', ?)`).bind(OWNER_TG),
     env.DB.prepare(`INSERT INTO admin_users (id, email, name, role, partner_id, telegram_user_id) VALUES ('adm_friend', 'f@x.test', 'Friend', 'partner', 'partner_lightroom', ?)`).bind(FRIEND_TG),
   ]);
 });

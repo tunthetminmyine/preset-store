@@ -1,10 +1,10 @@
 # Project Status
 
-_Last updated: 2026-12-04 12:50 (Phase 5 built; live-tested with the owner's real bot + group)_
+_Last updated: 2026-12-04 13:25 (Phase 6 + 7 built and live-tested on the owner's PC)_
 
 ## Current phase
 
-**Phase 5 — Telegram approval** (built, 72 tests, live-tested: real order posted to the group, Approve tapped on the owner's phone)
+**Phase 7 — Admin dashboard** (built, 113 tests, live-tested on the owner's PC). Next: Phase 8 production deployment.
 
 Architecture AD-1…AD-12 approved by the owner on 2026-12-03 ("start Phase 3" after being asked to confirm).
 
@@ -64,11 +64,35 @@ Architecture AD-1…AD-12 approved by the owner on 2026-12-03 ("start Phase 3" a
 - [x] Bug found live & fixed: default `fetch` called as a method → Workers "Illegal invocation"; now wrapped in an arrow function
       (verified in workerd: real call returns Telegram's "Unauthorized" for a fake token)
 
+### Phase 6 (2026-12-04) — pushed (d507094)
+- [x] `0005_email_downloads.sql`: mail_nonces, email_outbox.download_token_id
+- [x] Pull-model email: Apps Script (`apps-script/Code.gs`, runs as hello@taggerth.com) calls `/api/mail/claim` + `/api/mail/ack`,
+      HMAC-SHA256 over METHOD/PATH/TS/NONCE/BODY, ±300 s clock skew, one-time nonces, 5-min lease, 3 attempts → Telegram alert
+- [x] EN/MY HTML + text templates (received / approved with link / rejected with reason)
+- [x] Download links: 32-byte token (only SHA-256 stored), 7 days, 10 downloads per file, newest email revokes older links,
+      bundles include bundled products' files; GET landing page counts nothing, POST streams from R2 as attachment
+- [x] Live on owner's PC: PS-000002 → Telegram Approve → `mail:preview` → download page (5 files) → download, 9/10 left
+
+### Phase 7 (2026-12-04)
+- [x] `0006_admin.sql`: owner admin hello@taggerth.com, product_files.removed_at, product_media.r2_key/size_bytes
+- [x] `/api/admin/*`: Cloudflare Access JWT verified in the Worker (RS256, aud, iss, exp; JWKS cached 10 min) + active
+      admin_users row; roles owner / partner / viewer; changes need `X-Preset-Admin: 1`; production without Access config → 503
+      (local dev uses DEV_ADMIN_EMAIL)
+- [x] Dashboard `/admin` (separate lazy bundle, noindex): Home stats + pending list + failed emails; Orders search/filter,
+      detail with slip (sandbox CSP), Approve/Reject, fix email, resend link, retry email, history; Products create/edit
+      EN/MY, price/sale, bundle items, publish/hide/archive, download-file upload (≤ 95 MB, private R2), preview images
+      (public `/media/…`, magic-byte check); Reports (partner revenue, expense share, profit, best sellers, expenses, CSV
+      with formula-injection guard); Settings (KBZPay + QR, link days / downloads per file, partners, revenue split rules,
+      admins)
+- [x] Coupons UI deferred (schema exists; checkout has no coupon field yet)
+- [x] Live on owner's PC: /admin opened, product created → file uploaded → published (in shop) → archived (gone from shop)
+
 ## Pending
 
 - [x] Owner ran install + db:reset + dev on Windows; Claude verified via the desktop browser pane: /api/health ok, 8 products, quote 49,000 Ks, 0 console errors
 - [x] Pushed to GitHub (c711f3a Phase 3, bfbe688 db:reset without Y/n prompt)
-- [ ] Owner: commit + push Phase 5
+- [x] Phase 5 + 6 pushed
+- [ ] Owner: commit + push Phase 7
 - [ ] Partner: join the Telegram group, send /register, owner reruns `npm run telegram:setup`
 - [ ] Owner: Cloudflare billing notification (guided) — account + payment method added 2026-12-03 by the owner
 - [ ] Phase 8: Telegram webhook (setWebhook with secret_token) + TELEGRAM_* secrets, real Turnstile site key/secret, R2 buckets + slip lifecycle rule (retention, open question 7), `IP_HASH_SALT` secret
@@ -127,6 +151,17 @@ See `CLAUDE.md` §4 and `docs/ARCHITECTURE.md` → Decision log (AD-1 … AD-18)
 
 ## Testing results
 
+Phase 7 (2026-12-04):
+- `npm test`: 113/113 (+25 admin: dev login, unknown email 403, production 503 without Access config, real RS256 JWT
+  accepted, wrong aud / expired / wrong issuer / unknown kid / tampered payload / alg none rejected, CSRF header, viewer
+  read-only, search with LIKE escaping, dashboard approve once + revenue + audit actor, reject reasons, email fix + resend
+  revokes old link, failed-email retry, slip CSP, product validation, active needs files, bundle rules, removed files not
+  downloadable, fake image rejected, media path traversal 404, settings, owner-only admins/revenue rules, Yangon ranges,
+  expense split, CSV)
+- Cloud dev server + Chrome screenshots of all pages: 0 console errors; build OK (admin bundle 14 kB gzip, separate)
+
+Phase 6 (2026-12-04): 88/88 tests; live end-to-end on the owner's PC (see Completed).
+
 Phase 5 (2026-12-04):
 - `npm test`: 72/72 (+14 Telegram: photo+buttons sent once, not-configured skip, retry timing + give-up, wrong secret 401,
   stranger denied + audited, other chat denied, malformed data, /whoami, approve effects, second tap "Already approved by",
@@ -157,6 +192,6 @@ Phase 3:
 
 ## Next recommended actions
 
-1. Owner: push Phase 5. Answer open questions 1 (KBZPay account type) and 2 (is hello@taggerth.com a real Workspace user?).
-2. Phase 6: email via Apps Script (pull from outbox, HMAC-signed), EN/MY templates, download tokens + landing page,
-   file streaming from R2 PRODUCTS bucket.
+1. Owner: push Phase 7; `npx wrangler login`.
+2. Phase 8: create D1 + R2 on Cloudflare, secrets, deploy, Cloudflare Access app for /admin + /api/admin (Google login,
+   allow hello@taggerth.com + partner), Apps Script in hello@taggerth.com, Telegram webhook, DNS (with approval).

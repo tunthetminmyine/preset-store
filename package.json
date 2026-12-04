@@ -1,7 +1,7 @@
 {
   "name": "preset-store",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "description": "Preset store for preset.taggerth.com (Lightroom presets + DaVinci Resolve assets)",
   "scripts": {

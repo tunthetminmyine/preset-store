@@ -73,7 +73,7 @@ export async function resolveDownloadToken(db: D1Database, token: string, now = 
          FROM order_items oi
          JOIN product_files f ON f.product_id = oi.product_id
                               OR f.product_id IN (SELECT product_id FROM bundle_items WHERE bundle_id = oi.product_id)
-        WHERE oi.order_id = ?
+        WHERE oi.order_id = ? AND f.removed_at IS NULL
         GROUP BY f.id
         ORDER BY oi.rowid, f.file_name`,
     )

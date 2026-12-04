@@ -18,7 +18,7 @@ const decider = { adminId: 'adm_owner', name: 'Owner', actor: 'test' };
 beforeAll(async () => {
   t = await createTestEnv({ seed: true });
   env = { ...t.env, MAIL_HMAC_SECRET: SECRET, SITE_URL: 'https://shop.test' } as Env;
-  await env.DB.prepare(`INSERT INTO admin_users (id, email, name, role) VALUES ('adm_owner', 'o@x.test', 'Owner', 'owner')`).run();
+  await env.DB.prepare(`INSERT OR REPLACE INTO admin_users (id, email, name, role) VALUES ('adm_owner', 'o@x.test', 'Owner', 'owner')`).run();
   // Files: Yangon Dusk has two, Monsoon one (bundle p_lr_bundle contains both products).
   const files = [
     ['pf_a', 'p_lr_dusk', 'products/dusk/Yangon-Dusk.zip', 'Yangon-Dusk.zip'],

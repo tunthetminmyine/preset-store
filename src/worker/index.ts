@@ -9,6 +9,7 @@ import { safeEqual } from './lib/telegram';
 import type { Fetcher } from './lib/telegram';
 import { verifyTurnstile } from './lib/turnstile';
 import type { TurnstileVerifier } from './lib/turnstile';
+import { createAdminApp } from './routes/admin';
 import { handleDownload } from './routes/download';
 import { handleCreateOrder } from './routes/orders';
 import { ackMailJobs, claimMailJobs, verifyMailRequest } from './services/mail';
@@ -25,6 +26,8 @@ export interface AppDeps {
   verifyTurnstile: TurnstileVerifier;
   /** fetch used for Telegram calls (tests pass a fake). */
   telegramFetch: Fetcher;
+  /** fetch used to load Cloudflare Access signing keys (tests pass a fake). */
+  accessFetch: Fetcher;
 }
 
 /** Background jobs, run every 5 minutes by the Cron Trigger (and right after each new order). */
@@ -199,6 +202,9 @@ export function createApp(deps: Partial<AppDeps> = {}) {
     return ok(c, { order });
   });
 
+  // Admin dashboard API (Cloudflare Access + admin_users). See routes/admin.ts.
+  app.route('/admin', createAdminApp({ accessFetch: deps.accessFetch }));
+
   app.notFound((c) => fail(c, 404, 'NOT_FOUND', 'Not found.'));
 
   // Never leak stack traces or SQL to the browser.
@@ -211,6 +217,25 @@ export function createApp(deps: Partial<AppDeps> = {}) {
   return app;
 }
 
+/** Public product images uploaded from the dashboard (MEDIA bucket, keys under products/). */
+async function serveMedia(request: Request, env: Env, url: URL): Promise<Response> {
+  const key = decodeURIComponent(url.pathname.slice('/media/'.length));
+  if (!/^products\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\.(jpg|png|webp)$/.test(key) || !['GET', 'HEAD'].includes(request.method)) {
+    return new Response('Not found', { status: 404 });
+  }
+  const obj = await env.MEDIA.get(key);
+  if (!obj) return new Response('Not found', { status: 404 });
+  return new Response(request.method === 'HEAD' ? null : obj.body, {
+    headers: {
+      'Content-Type': obj.httpMetadata?.contentType ?? 'application/octet-stream',
+      // Keys never change content (a new upload gets a new key), so browsers can keep them for a year.
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
+      ETag: obj.httpEtag,
+    },
+  });
+}
+
 export function createHandler(deps: Partial<AppDeps> = {}): ExportedHandler<Env> {
   const app = createApp(deps);
   return {
@@ -220,6 +245,7 @@ export function createHandler(deps: Partial<AppDeps> = {}): ExportedHandler<Env>
     fetch(request, env, ctx) {
       const url = new URL(request.url);
       if (url.pathname.startsWith('/api/') || url.pathname === '/api') return app.fetch(request, env, ctx);
+      if (url.pathname.startsWith('/media/')) return serveMedia(request, env, url);
       if (url.pathname.startsWith('/download/')) {
         return handleDownload(request, env, url).catch((err: unknown) => {
           console.error('download error', err);
